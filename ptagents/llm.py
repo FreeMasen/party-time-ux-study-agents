@@ -25,8 +25,10 @@ class LLMError(Exception):
 
 class LLM:
     def __init__(self, base_url: str, key: str, model: str, temperature: float, max_concurrency: int,
-                 log_path: Path | None = None):
+                 log_path: Path | None = None, reasoning_effort: str = ""):
         self.base_url, self.key, self.model, self.temperature = base_url.rstrip("/"), key, model, temperature
+        self.reasoning_effort = reasoning_effort
+        self.retry_reasons: dict[str, int] = {}
         self.gate = threading.Semaphore(max_concurrency)
         self.lock = threading.Lock()
         self.calls = self.prompt_tokens = self.completion_tokens = self.errors = 0
@@ -44,7 +46,7 @@ class LLM:
         raise LLMError("couldn't list models")
 
     def chat(self, messages: list[dict], tools: list[dict] | None = None, json_mode: bool = False,
-             max_tokens: int = 1200, who: str = "") -> dict:
+             max_tokens: int = 1200, who: str = "", reasoning_effort: str | None = None) -> dict:
         """One completion; returns the assistant message (with any tool_calls)."""
         body = {"model": self.model, "messages": messages, "temperature": self.temperature, "max_tokens": max_tokens}
         if tools:
@@ -52,6 +54,9 @@ class LLM:
             body["tool_choice"] = "auto"
         if json_mode:
             body["response_format"] = {"type": "json_object"}
+        effort = reasoning_effort if reasoning_effort is not None else self.reasoning_effort
+        if effort:
+            body["reasoning_effort"] = effort
         with self.gate:
             started = time.time()
             data = self._request("POST", "/chat/completions", body)
@@ -67,8 +72,10 @@ class LLM:
         return msg
 
     def _request(self, method: str, path: str, body: dict | None = None) -> dict:
-        delay = 2.0
-        for attempt in range(6):
+        # Short, capped backoff: at 15 seconds a simulated day, a long wait
+        # means an agent acts days late.
+        delay, attempts = 1.0, 9
+        for attempt in range(attempts):
             req = urllib.request.Request(
                 self.base_url + path, method=method,
                 data=json.dumps(body).encode() if body is not None else None,
@@ -77,26 +84,44 @@ class LLM:
                 return json.loads(urllib.request.urlopen(req, timeout=180).read())
             except urllib.error.HTTPError as e:
                 detail = e.read().decode("utf-8", "replace")[:500]
-                if e.code in (429, 500, 502, 503, 504) and attempt < 5:
-                    with self.lock:
-                        self.errors += 1
-                    time.sleep(delay + random.random())
-                    delay *= 2
-                    continue
-                raise LLMError(f"{e.code} from {path}: {detail}") from None
+                retryable = e.code in (429, 500, 502, 503, 504) and attempt < attempts - 1
+                with self.lock:
+                    self.retry_reasons[str(e.code)] = self.retry_reasons.get(str(e.code), 0) + 1
+                    if self.log and self.retry_reasons[str(e.code)] <= 5:
+                        headers = {k: v for k, v in e.headers.items()
+                                   if any(w in k.lower() for w in ("retry", "limit", "reset"))}
+                        self.log.write(json.dumps({"http_error": e.code, "path": path, "body": detail,
+                                                   "headers": headers}) + "\n")
+                        self.log.flush()
+                if not retryable:
+                    raise LLMError(f"{e.code} from {path}: {detail}") from None
+                with self.lock:
+                    self.errors += 1
+                wait = _retry_after(e.headers.get("Retry-After")) or delay
+                time.sleep(min(20.0, wait) + random.random())
+                delay = min(20.0, delay * 2)
             except (urllib.error.URLError, TimeoutError) as e:
-                if attempt < 5:
-                    with self.lock:
-                        self.errors += 1
-                    time.sleep(delay)
-                    delay *= 2
-                    continue
-                raise LLMError(f"couldn't reach {self.base_url}: {e}") from None
+                with self.lock:
+                    self.retry_reasons["network"] = self.retry_reasons.get("network", 0) + 1
+                if attempt == attempts - 1:
+                    raise LLMError(f"couldn't reach {self.base_url}: {e}") from None
+                with self.lock:
+                    self.errors += 1
+                time.sleep(delay)
+                delay = min(20.0, delay * 2)
         raise LLMError("gave up after retries")
 
     def usage(self) -> dict:
         return {"model": self.model, "calls": self.calls, "prompt_tokens": self.prompt_tokens,
-                "completion_tokens": self.completion_tokens, "retries": self.errors}
+                "completion_tokens": self.completion_tokens, "retries": self.errors,
+                "retry_reasons": dict(self.retry_reasons)}
+
+
+def _retry_after(value: str | None) -> float | None:
+    try:
+        return float(value) if value else None
+    except ValueError:
+        return None
 
 
 def read_key(key_file: Path | None) -> str:
@@ -120,7 +145,7 @@ class StubLLM:
         self.lock = threading.Lock()
         self.calls = 0
 
-    def chat(self, messages, tools=None, json_mode=False, max_tokens=1200, who=""):
+    def chat(self, messages, tools=None, json_mode=False, max_tokens=1200, who="", reasoning_effort=None):
         with self.lock:
             self.calls += 1
             rng = random.Random(self.rng.random())

@@ -477,7 +477,9 @@ class Study:
                         {"role": "user", "content": f"It's December 31. The study year is over.\n\n{memory}\n\n{ask}"}]
             for attempt in range(3):
                 try:
-                    msg = self.llm.chat(messages, json_mode=attempt == 0, max_tokens=1800, who=f"{a.p.key}-survey")
+                    # A retry asks for less reasoning, in case thinking used up the reply.
+                    msg = self.llm.chat(messages, json_mode=attempt == 0, max_tokens=8000, who=f"{a.p.key}-survey",
+                                        reasoning_effort=None if attempt == 0 else "low")
                     data = _json(msg.get("content") or "")
                     data["sus_score"] = _sus(data.get("sus", []))
                     return {"who": a.p.key, "name": a.p.name, "turns": a.turns, **data}
@@ -579,7 +581,8 @@ def write_report(out: Path, study: Study, survey: list[dict], usage: dict, wall:
         f"Model `{usage.get('model')}`, {study.days} simulated days in {wall / 60:.0f} minutes, seed {study.args.seed}.", "",
         "## Numbers", "",
         f"- Turns: {study.stats['turns']} ({study.stats['turn_failures']} failed); LLM calls {usage.get('calls', 0)}, "
-        f"tokens {usage.get('prompt_tokens', 0):,} in / {usage.get('completion_tokens', 0):,} out",
+        f"tokens {usage.get('prompt_tokens', 0):,} in / {usage.get('completion_tokens', 0):,} out, "
+        f"retries {usage.get('retries', 0)} {usage.get('retry_reasons') or ''}",
         f"- Texts {study.stats['texts']}, group-chat messages {study.stats['group']}, personal emails "
         f"{study.stats['emails']}, emails from the app {study.stats['app_emails']}",
         f"- Pages viewed {study.stats['pages']}, forms submitted {study.stats['forms']}, error pages "
@@ -622,6 +625,8 @@ def main(argv=None):
     ap.add_argument("--base-url", default=DEFAULT_BASE_URL)
     ap.add_argument("--key-file", type=Path, default=DEFAULT_KEY_FILE)
     ap.add_argument("--temperature", type=float, default=0.9)
+    ap.add_argument("--reasoning-effort", default="",
+                    help="passed to reasoning models if set (low, medium, high); default: the model's own")
     ap.add_argument("--concurrency", type=int, default=6, help="LLM requests in flight at once")
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--app-email", choices=["on", "off"], default="on",
@@ -649,7 +654,7 @@ def main(argv=None):
         if not args.model:
             raise SystemExit("--model is required (try --list-models)")
         llm = LLM(args.base_url, read_key(args.key_file), args.model, args.temperature, args.concurrency,
-                  out / "usage.jsonl")
+                  out / "usage.jsonl", reasoning_effort=args.reasoning_effort)
     (out / "config.json").write_text(json.dumps({k: str(v) for k, v in vars(args).items()}, indent=2))
     server = Server(binary.resolve(), args.repo.resolve(), out, app_email=args.app_email == "on")
     study = Study(args, server, llm, out)

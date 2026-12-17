@@ -4,6 +4,7 @@ memory, and the tools it acts through on each turn."""
 from __future__ import annotations
 
 import json
+import re
 import threading
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
@@ -138,13 +139,14 @@ class Agent:
         messages = [{"role": "system", "content": self.system_prompt()}, {"role": "user", "content": prompt}]
         actions: list[str] = []
         for _ in range(MAX_STEPS):
-            reply = self.study.llm.chat(messages, tools=self.tools(), who=self.p.key)
+            reply = self.study.llm.chat(messages, tools=self.tools(), max_tokens=4000, who=self.p.key)
             calls = reply.get("tool_calls") or []
             messages.append({k: v for k, v in reply.items() if k in ("role", "content", "tool_calls")})
             if not calls:
                 break
             for c in calls:
-                name = c["function"]["name"]
+                # Some models prefix tool names ("functions.text").
+                name = c["function"]["name"].rsplit(".", 1)[-1]
                 try:
                     args = json.loads(c["function"].get("arguments") or "{}")
                 except json.JSONDecodeError:
@@ -217,10 +219,31 @@ class Agent:
                   + (f"Your earlier summary: {self.summary}\n\n" if self.summary else "")
                   + "\n".join(old))
         msg = self.study.llm.chat([{"role": "system", "content": persona_card(self.p)},
-                                   {"role": "user", "content": prompt}], max_tokens=500, who=f"{self.p.key}-memory")
+                                   {"role": "user", "content": prompt}], max_tokens=4000, who=f"{self.p.key}-memory")
         self.summary = (msg.get("content") or self.summary).strip()
 
     # ---- tools ----------------------------------------------------------------------
+
+    def tap(self, url: str, at: datetime) -> str:
+        """People tap links; models retype them and sometimes cut a long
+        token short. A shortened token that starts exactly one link this
+        agent has received opens that link (logged, so it stays visible)."""
+        m = re.search(r"/(i|feed|calendar)/([0-9a-f]{12,})$", url)
+        if not m:
+            return url
+        seen = set()
+        for msg in self.emails + [t for ts in self.texts.values() for t in ts]:
+            seen.update(re.findall(r"https?://[^\s\"'<>)]+", msg.body))
+        for b in self.browsers.values():
+            seen.update(b.links)
+        if url in seen:
+            return url
+        matches = {u.rstrip(".,") for u in seen if f"/{m.group(1)}/{m.group(2)}" in u and u.rstrip(".,") != url}
+        if len(matches) == 1:
+            full = matches.pop()
+            self.study.record("tapped_link", who=self.p.key, at=at, typed=url, opened=full)
+            return full
+        return url
 
     def browser(self, args: dict) -> Browser:
         return self.browsers.get(args.get("device") or "phone", self.browsers["phone"])
@@ -262,7 +285,7 @@ class Agent:
             return "\n\n".join(f"From {m.sender} ({stamp(m.at)}): \"{m.subject}\"\n{_indent(m.body[:1200])}"
                                for m in reversed(self.emails[-12:])), "checked email"
         if name == "open_url":
-            url = str(args.get("url", ""))
+            url = self.tap(str(args.get("url", "")).strip(), at)
             page = self.browser(args).open(at, url)
             s.app_view(self, page, at)
             return page, f"opened {_short(url)} → {page.splitlines()[0]}"
