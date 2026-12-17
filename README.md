@@ -88,6 +88,23 @@ For a run that's still going, `./logsite.py runs/<run> --serve` serves the page
 at http://127.0.0.1:8765 and rebuilds it on every reload. It listens on
 localhost only; from another machine, `ssh -L 8765:localhost:8765 <host>`.
 
+## The researcher's presentation
+
+Dev is a participant and also the study's researcher, the way Maya is a
+participant and also the sysadmin. All year he has a `field_note` tool for
+what he notices about how people use the app. After the survey he gets what a
+real researcher would have (everyone's answers, the app's page analytics, the
+parties and who came, his notes) and writes the deck's content: findings with
+evidence, what worked, recommendations and the study's limits. The numbers
+and charts are computed from the data, not written by the model, and every
+quote is checked against what that person actually wrote or texted; any that
+can't be found word for word are shown as paraphrases.
+
+It's written to `presentation.html` (one file; arrow keys, click or swipe to
+move, `#n` in the address bar for a slide) and `presentation.json`.
+`./present.py runs/<run>` makes one for an older run or tries again;
+`--render-only` redraws the HTML after editing the JSON.
+
 ## Output
 
 Each run writes `runs/<timestamp>/`:

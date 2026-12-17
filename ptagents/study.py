@@ -31,7 +31,9 @@ from zoneinfo import ZoneInfo
 
 from .agent import Agent, Message, stamp
 from .llm import DEFAULT_BASE_URL, DEFAULT_KEY_FILE, LLM, LLMError, StubLLM, read_key
-from .personas import ADMIN, MONTH_HOSTS, P, PERSONAS, SEASONAL_IDEAS, YEAR, group_description, persona_card
+from .personas import (ADMIN, MONTH_HOSTS, P, PERSONAS, RESEARCHER, SEASONAL_IDEAS, YEAR, group_description,
+                       persona_card)
+from .present import present
 from .world import Browser, Server
 
 TZ = ZoneInfo("America/Chicago")
@@ -710,5 +712,10 @@ def main(argv=None):
         (out / "stats.json").write_text(json.dumps({**study.stats, **usage}, indent=2))
         write_report(out, study, responses, usage, time.time() - started)
         print(f"==> Report: {out / 'report.md'}", file=sys.stderr)
+        print(f"==> {P[RESEARCHER].first} is writing the presentation", file=sys.stderr)
+        try:
+            print(f"==> Presentation: {present(out, llm, responses, stub=args.stub)}", file=sys.stderr)
+        except Exception as e:  # the run's data is safe; ./present.py can try again
+            print(f"==> No presentation ({e}); try ./present.py {out}", file=sys.stderr)
     finally:
         server.stop()

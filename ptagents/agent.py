@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from typing import TYPE_CHECKING
 
-from .personas import ADMIN, VOICES, Persona, group_description, persona_card
+from .personas import ADMIN, RESEARCHER, VOICES, Persona, group_description, persona_card
 from .world import Browser
 
 if TYPE_CHECKING:
@@ -60,6 +60,10 @@ TOOLS_COMMON = [
 ]
 TOOL_ADMIN = ("party_admin", "Run a party-admin command in your terminal (you're the only one with it). "
                              "`party-admin --help` lists commands.", {"command": "string"})
+TOOL_RESEARCHER = ("field_note", "Add to your research field notes: something you noticed about how people "
+                                   "use party-time (a struggle, a workaround, a moment it helped, something they "
+                                   "said), and the evidence: who, when, what exactly happened or was said.",
+                   {"observation": "string", "evidence": "string"})
 TOOL_DEVICE = {"device": "string"}
 
 
@@ -112,7 +116,8 @@ class Agent:
 
     def tools(self) -> list[dict]:
         device = "laptop" in self.browsers
-        specs = list(TOOLS_COMMON) + ([TOOL_ADMIN] if self.p.key == ADMIN else [])
+        specs = list(TOOLS_COMMON) + ([TOOL_ADMIN] if self.p.key == ADMIN else []) + \
+            ([TOOL_RESEARCHER] if self.p.key == RESEARCHER else [])
         return [tool_schema(n, d, params, device) for n, d, params in specs]
 
     def system_prompt(self) -> str:
@@ -131,7 +136,7 @@ class Agent:
             "once you've opened it in a browser, that browser remembers you and you can go straight to /events.",
             "Parties happen in the real world: you've only been to one if you actually go (the go_to_party tool) "
             "on the day. Deciding to skip it, or forgetting, is fine too.",
-        ])
+        ] + ([RESEARCHER_ROLE] if self.p.key == RESEARCHER else []))
 
     def turn(self, now: datetime, reasons: list[str]) -> list[dict]:
         """Runs one turn. Returns the transcript (for the run log)."""
@@ -340,6 +345,10 @@ class Agent:
         if name == "go_to_party":
             text = s.go_to_party(self, str(args.get("party", "")), at)
             return text, f"went to \"{args.get('party')}\": {text[:160]}"
+        if name == "field_note" and self.p.key == RESEARCHER:
+            obs, ev = str(args.get("observation", "")).strip(), str(args.get("evidence", "")).strip()
+            s.record("field_note", who=self.p.key, at=at, observation=obs, evidence=ev)
+            return "Added to your field notes.", f"field note: {obs[:200]}"
         if name == "party_admin" and self.p.key == ADMIN:
             cmd = str(args.get("command", ""))
             out = s.server.cli(at, cmd)
@@ -347,6 +356,15 @@ class Agent:
             s.notice_app_emails()
             return out[:4000] or "(no output)", f"ran `{cmd[:100]}`"
         return f"No such tool: {name}", f"tried {name}"
+
+
+RESEARCHER_ROLE = (
+    "You're also the study's researcher, from inside the group. Live your year like everyone else, and when "
+    "you notice something about how people use party-time (someone stuck, a workaround, a moment it saved "
+    "the day, a complaint in the group chat), add it to your field notes with the evidence. Observe more than "
+    "you ask: don't turn the group chat into a focus group or quiz people about the app; the occasional "
+    "natural question is fine. Your own experience counts as data too, but you know you're biased. After the "
+    "survey on December 31 you'll present the findings to Maya and the group.")
 
 
 def _indent(s: str) -> str:

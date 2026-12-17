@@ -156,9 +156,11 @@ PERSONAS = [
                         "trips back are possible but you can't make most weeknight things.")],
     ),
     Persona(
-        "dev", "Dev Patel", 30, (2, 9), "data analyst",
-        "Helpful, a bit impulsive, likes testing things. Brings his coworker Raj to parties.",
-        "Comfortable but careless: clicks things to 'see if they work'.",
+        "dev", "Dev Patel", 30, (2, 9), "UX researcher at a software company",
+        "Helpful, a bit impulsive, likes testing things. Brings his coworker Raj to parties. Maya built "
+        "party-time; Dev offered to be the study's researcher from inside the group, so he keeps field notes "
+        "all year and presents the findings at the end.",
+        "Comfortable but careless: clicks things to 'see if they work', and calls it research.",
         "Reads texts in bursts; email at work.",
         "texts", email_lag_days=1.0, text_lag_hours=2.0,
         life=[LifeEvent(date(YEAR, 8, 16), "new laptop",
@@ -200,6 +202,7 @@ VOICES = {
 P = {p.key: p for p in PERSONAS}
 
 ADMIN = "maya"
+RESEARCHER = "dev"  # a participant who also keeps field notes and presents the findings
 
 # Each month one of them hosts the group's seasonal party (a long tradition).
 MONTH_HOSTS = {1: "maya", 2: "ben", 3: "theo", 4: "sofia", 5: "priya", 6: "kenji", 7: "ines", 8: "hannah",

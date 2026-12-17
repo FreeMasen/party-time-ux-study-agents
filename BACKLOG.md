@@ -41,7 +41,8 @@ accessibility tree.
   describe it as a real-world action, not an app feature.
 - **The survey arrives on Dec 31 with no warning.** Several agents counted
   that as a delivery bug. Tell them up front when it comes.
-- **Run app email on** (`--app-email`), or the "the app never speaks first"
-  finding is just the configuration.
+- (Not an artifact, for the record: "the app never speaks first" is real.
+  App email was on, but party-time only emails to confirm a changed address;
+  it sends no invitations or updates.)
 - **Check the texting-voice fix** (commit 66d8ac7) with a 60-day run before the
   next full year; the shared "desk/stamp/docket" dialect took ~6 weeks to show.
