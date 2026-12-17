@@ -7,7 +7,7 @@ import json
 import re
 import threading
 from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from typing import TYPE_CHECKING
 
 from .personas import ADMIN, Persona, group_description, persona_card
@@ -92,9 +92,10 @@ class Agent:
         self.calendars: set[str] = set()
         self.seen_feed: set[str] = set()
         self.seen_calendar: dict[str, str] = {}
-        self.busy = False
         self.lock = threading.Lock()
         self.turns = 0
+        # When this agent's last turn ended (each action takes a few minutes).
+        self.free_at = datetime.min.replace(tzinfo=timezone.utc)
 
     # ---- delivery ------------------------------------------------------------------
 
@@ -162,6 +163,7 @@ class Agent:
                 messages.append({"role": "tool", "tool_call_id": c.get("id", name), "content": result})
         else:
             messages.append({"role": "assistant", "content": "(ran out of time and put the phone down)"})
+        self.free_at = clock[0]
         thought = (messages[-1].get("content") or "").strip() if messages[-1]["role"] == "assistant" else ""
         entry = f"{stamp(now)}: " + ("; ".join(actions) if actions else "did nothing")
         if thought:

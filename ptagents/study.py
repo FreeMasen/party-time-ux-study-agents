@@ -1,9 +1,12 @@
 """Runs the year: the clock, who gets nudged when, the world outside the
 app (texts, email, feeds, calendars, parties, life), the survey, the report.
 
-Time: one simulated day passes every `seconds_per_day` of real time, and
-the waking hours of that day (7am to 11pm) are spread across it. Agents
-act concurrently, each at the moment its turn began.
+Time is event-driven: the simulated clock jumps to the next thing that
+happens (a text arriving, a reminder, a party) and doesn't move past it
+until the turns it set off have finished. Agents who wake within the same
+window (an hour by default) take their turns in parallel, each at its own
+moment; beyond that window, cause always comes before effect. A quiet week
+takes no time at all; a busy evening takes as long as the LLM needs.
 """
 
 from __future__ import annotations
@@ -42,11 +45,12 @@ class Study:
         self.rng = random.Random(args.seed)
         self.start = date(YEAR, 1, 1)
         self.days = args.days
-        self.spd = args.seconds_per_day
+        self.window = timedelta(minutes=args.window_minutes)
         self.agents = {p.key: Agent(p, self) for p in PERSONAS}
         self.wakes: list = []
+        # Turns schedule wakes from worker threads while the loop pops them.
+        self.wake_lock = threading.Lock()
         self.seq = itertools.count()
-        self.pending: dict[str, list[str]] = {k: [] for k in self.agents}
         self.log_lock = threading.Lock()
         self.logf = open(out / "log.jsonl", "a")
         self.attending: dict[int, set[str]] = {}
@@ -54,16 +58,15 @@ class Study:
         self.warned: set[tuple[int, str]] = set()
         self.stats = {"turns": 0, "texts": 0, "group": 0, "emails": 0, "app_emails": 0, "pages": 0,
                       "errors": 0, "forms": 0, "cli": 0, "turn_failures": 0}
-        self.t0 = 0.0
+        self.clock = datetime(YEAR, 1, 1, DAY_START, tzinfo=TZ)
         self.day = -1
+        self.started = time.time()
 
     # ---- the clock --------------------------------------------------------------------
 
     def now(self) -> datetime:
-        elapsed = max(0.0, time.time() - self.t0)
-        day, frac = divmod(elapsed / self.spd, 1)
-        d = self.start + timedelta(days=int(day))
-        return datetime(d.year, d.month, d.day, tzinfo=TZ) + timedelta(hours=DAY_START + frac * DAY_HOURS)
+        """The simulated present: the start of the window being played."""
+        return self.clock
 
     def schedule(self, key: str, when: datetime, reason: str):
         """Wake an agent at `when`, moved into waking hours if needed."""
@@ -71,7 +74,8 @@ class Study:
             when = when.replace(hour=DAY_START, minute=self.rng.randint(0, 59))
         elif when.hour >= DAY_START + DAY_HOURS:
             when = (when + timedelta(days=1)).replace(hour=DAY_START, minute=self.rng.randint(10, 90) % 60)
-        heapq.heappush(self.wakes, (when, next(self.seq), key, reason))
+        with self.wake_lock:
+            heapq.heappush(self.wakes, (when, next(self.seq), key, reason))
 
     def record(self, kind: str, **kw):
         kw = {k: (v.isoformat() if isinstance(v, datetime) else v) for k, v in kw.items()}
@@ -123,14 +127,11 @@ class Study:
     # ---- the run ----------------------------------------------------------------------
 
     def run(self):
-        self.t0 = time.time()
-        busy: set[str] = set()
-        busy_lock = threading.Lock()
+        end = datetime.combine(self.start + timedelta(days=self.days), datetime.min.time(), TZ)
         last_report = 0.0
 
-        def take_turn(key: str, reasons: list[str]):
+        def take_turn(key: str, at: datetime, reasons: list[str]):
             a = self.agents[key]
-            at = self.now()
             try:
                 messages = a.turn(at, reasons)
                 self.record("turn", who=key, at=at, reasons=reasons,
@@ -143,44 +144,52 @@ class Study:
                 self.record("turn_failed", who=key, at=at, reasons=reasons, error=repr(e))
             finally:
                 self.stats["turns"] += 1
-                with busy_lock:
-                    busy.discard(key)
 
         with ThreadPoolExecutor(max_workers=self.args.concurrency) as pool:
-            while True:
-                now = self.now()
-                day = (now.date() - self.start).days
-                if day >= self.days:
-                    break
-                while self.day < day:
+            while self.wakes and self.wakes[0][0] < end:
+                t = self.wakes[0][0]
+                # Cross midnight first: a new day schedules its own wakes,
+                # some of which may come before `t`.
+                if (t.date() - self.start).days > self.day:
                     self.day += 1
-                    self.new_day(self.start + timedelta(days=self.day))
-                self.notice_app_emails()
-                while self.wakes and self.wakes[0][0] <= now:
-                    _, _, key, reason = heapq.heappop(self.wakes)
-                    self.pending[key].append(reason)
-                self.hourly(now)
-                for key, reasons in self.pending.items():
-                    if not reasons:
+                    d = self.start + timedelta(days=self.day)
+                    self.clock = max(self.clock, datetime.combine(d, datetime.min.time(), TZ))
+                    self.new_day(d)
+                    continue
+                self.clock = max(self.clock, t)
+                batch: dict[str, tuple[datetime, list[str]]] = {}
+                while self.wakes and self.wakes[0][0] < self.clock + self.window:
+                    with self.wake_lock:
+                        when, _, key, reason = heapq.heappop(self.wakes)
+                    if reason.startswith("_poll"):
+                        # Feed and calendar apps poll for free; they only
+                        # wake the agent when something's new.
+                        (self.poll_feeds if reason == "_poll feed" else self.poll_calendars)(self.agents[key], when)
                         continue
-                    with busy_lock:
-                        if key in busy:
-                            continue
-                        busy.add(key)
-                    self.pending[key] = []
-                    pool.submit(take_turn, key, list(dict.fromkeys(reasons)))
+                    first, reasons = batch.get(key, (when, []))
+                    batch[key] = (min(first, when), reasons + [reason])
+                if not batch:
+                    continue
+                futures = []
+                for key, (when, reasons) in batch.items():
+                    at = max(when, self.agents[key].free_at)
+                    futures.append(pool.submit(take_turn, key, at, list(dict.fromkeys(reasons))))
+                for f in futures:
+                    f.result()
+                self.notice_app_emails()
                 if time.time() - last_report > 5:
                     last_report = time.time()
-                    self.progress(now, len(busy))
-                time.sleep(0.2)
-            print("\n==> The year is over; waiting for the last turns", file=sys.stderr)
+                    self.progress(self.clock, len(batch))
+        self.progress(self.clock, 0)
+        print("\n==> The year is over", file=sys.stderr)
         self.resolve_parties(self.start + timedelta(days=self.days - 1))
 
     def progress(self, now: datetime, in_flight: int):
         u = self.llm.usage()
         tokens = u.get("prompt_tokens", 0) + u.get("completion_tokens", 0)
-        print(f"\r{now:%a %b %d %I%p} day {self.day + 1}/{self.days}  turns {self.stats['turns']}  "
-              f"thinking {in_flight}  calls {u.get('calls', 0)}  tokens {tokens:,}  "
+        wall = time.time() - self.started
+        print(f"\r{now:%a %b %d %I%p} day {self.day + 1}/{self.days}  {wall / 60:.0f}m elapsed  "
+              f"turns {self.stats['turns']}  last batch {in_flight}  calls {u.get('calls', 0)}  tokens {tokens:,}  "
               f"texts {self.stats['texts']}  pages {self.stats['pages']}  failures {self.stats['turn_failures']}   ",
               end="", file=sys.stderr, flush=True)
 
@@ -214,7 +223,7 @@ class Study:
                     news = None
                 if news:
                     for h in hosts:
-                        self.agents[h].deliver(Message("news", "life", self.now(), news))
+                        self.agents[h].deliver(Message("news", "life", datetime(d.year, d.month, d.day, 9, tzinfo=TZ), news))
                         self.schedule(h, datetime(d.year, d.month, d.day, 9, tzinfo=TZ), "life: something came up")
                     self.record("complication", event=e["title"], news=news)
         for k, a in self.agents.items():
@@ -226,26 +235,12 @@ class Study:
                             a.texts.clear()
                     if ev.kind == "new laptop":
                         a.browsers["laptop"] = Browser(self.server, f"{k}-laptop")
-                    a.deliver(Message("news", "life", self.now(), ev.told))
+                    a.deliver(Message("news", "life", datetime(d.year, d.month, d.day, 9, tzinfo=TZ), ev.told))
             if a.feeds:
                 self.schedule(k, datetime(d.year, d.month, d.day, 8, self.rng.randint(0, 59), tzinfo=TZ), "_poll feed")
             if a.calendars:
                 self.schedule(k, datetime(d.year, d.month, d.day, 12, self.rng.randint(0, 59), tzinfo=TZ),
                               "_poll calendar")
-
-    def hourly(self, now: datetime):
-        """Feed and calendar polls are cheap and happen outside the LLM:
-        they only wake the agent when something's new."""
-        for key, reasons in self.pending.items():
-            polls = [r for r in reasons if r.startswith("_poll")]
-            if not polls:
-                continue
-            self.pending[key] = [r for r in reasons if not r.startswith("_poll")]
-            a = self.agents[key]
-            if "_poll feed" in polls:
-                self.poll_feeds(a, now)
-            if "_poll calendar" in polls:
-                self.poll_calendars(a, now)
 
     def poll_feeds(self, a: Agent, now: datetime):
         fresh = []
@@ -257,7 +252,7 @@ class Study:
         if fresh:
             a.deliver(Message("news", "feed", now, "Your RSS reader has new party-time items:\n    "
                               + "\n    ".join(fresh[:8])))
-            self.pending[a.p.key].append("your RSS reader shows new party-time items")
+            self.schedule(a.p.key, now, "your RSS reader shows new party-time items")
 
     def poll_calendars(self, a: Agent, now: datetime):
         changes, today = [], []
@@ -274,10 +269,10 @@ class Study:
                     today.append(f"{summary} at {start}")
         if changes:
             a.deliver(Message("news", "calendar", now, "Your calendar app synced party-time: " + "; ".join(changes)))
-            self.pending[a.p.key].append("your calendar app shows party-time changes")
+            self.schedule(a.p.key, now, "your calendar app shows party-time changes")
         if today:
             a.deliver(Message("news", "calendar", now, "Calendar reminder for today: " + "; ".join(today)))
-            self.pending[a.p.key].append("a calendar reminder popped up")
+            self.schedule(a.p.key, now, "a calendar reminder popped up")
 
     def feed_entries(self, url: str) -> list[tuple[str, str, str]]:
         try:
@@ -578,7 +573,8 @@ def write_report(out: Path, study: Study, survey: list[dict], usage: dict, wall:
     detractors = sum(1 for n in nps if n <= 6)
     lines = [
         f"# party-time: a year with 12 agents", "",
-        f"Model `{usage.get('model')}`, {study.days} simulated days in {wall / 60:.0f} minutes, seed {study.args.seed}.", "",
+        f"Model `{usage.get('model')}`, {study.days} simulated days in {wall / 60:.0f} minutes "
+        f"({study.args.window_minutes:g}-minute windows), seed {study.args.seed}.", "",
         "## Numbers", "",
         f"- Turns: {study.stats['turns']} ({study.stats['turn_failures']} failed); LLM calls {usage.get('calls', 0)}, "
         f"tokens {usage.get('prompt_tokens', 0):,} in / {usage.get('completion_tokens', 0):,} out, "
@@ -620,7 +616,8 @@ def main(argv=None):
     ap.add_argument("--binary", type=Path, help="a party-time built with --features sim-clock (default: build one)")
     ap.add_argument("--out", type=Path, help="run directory (default: runs/<timestamp>)")
     ap.add_argument("--days", type=int, default=365)
-    ap.add_argument("--seconds-per-day", type=float, default=15.0)
+    ap.add_argument("--window-minutes", type=float, default=60.0,
+                    help="agents waking within this much simulated time act in parallel")
     ap.add_argument("--model", help="model id (see --list-models)")
     ap.add_argument("--base-url", default=DEFAULT_BASE_URL)
     ap.add_argument("--key-file", type=Path, default=DEFAULT_KEY_FILE)
@@ -661,8 +658,8 @@ def main(argv=None):
     started = time.time()
     try:
         study.setup()
-        print(f"==> {args.days} days at {args.seconds_per_day:g}s a day "
-              f"(about {args.days * args.seconds_per_day / 60:.0f} minutes); log in {out}", file=sys.stderr)
+        print(f"==> {args.days} days, event-driven ({args.window_minutes:g}-minute windows); log in {out}",
+              file=sys.stderr)
         study.run()
         print("==> Survey", file=sys.stderr)
         responses = study.survey()

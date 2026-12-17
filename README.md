@@ -14,11 +14,18 @@ remembers.
 
 ## Time
 
-One simulated day passes every 15 seconds (`--seconds-per-day`), so 2027
-takes about 91 minutes. Waking hours (7am to 11pm) are spread over those 15
-seconds, and the party-time server's clock is moved to each agent's moment
-before every request, so RSVP windows, link rotation limits and "upcoming"
-lists behave as they would on those dates.
+The clock is event-driven. Simulated time jumps to the next thing that
+happens (a text arriving, a reminder, a party) and doesn't move past it
+until the turns it set off have finished, so a reply lands when the
+persona's habits say it would, not when the LLM got around to it. Agents
+who wake within the same window (`--window-minutes`, default 60) act in
+parallel. Quiet weeks take no time; busy evenings take as long as the
+model needs, so a year's wall time depends on the model and how chatty the
+group is (expect hours, not minutes).
+
+The party-time server's clock is moved to each agent's moment before every
+request, so RSVP windows, link rotation limits and "upcoming" lists behave
+as they would on those dates.
 
 ## When agents act
 
@@ -50,9 +57,9 @@ an OpenAI-compatible API key. Vultr Inference is the default:
 mkdir -p ~/.config/vultr && read -s K && printf %s "$K" > ~/.config/vultr/inference.key && chmod 600 ~/.config/vultr/inference.key
 
 ./run.py --list-models                 # what your key can use
-./run.py --model <model> --days 7      # a short trial week (~2 minutes)
-./run.py --model <model>               # the whole year (~91 minutes)
-./run.py --stub --days 14 --seconds-per-day 3   # no LLM: tests the harness
+./run.py --model <model> --days 7      # a short trial week
+./run.py --model <model>               # the whole year (hours)
+./run.py --stub --days 30              # no LLM: tests the harness in seconds
 ```
 
 The first run builds party-time with the `sim-clock` feature from
