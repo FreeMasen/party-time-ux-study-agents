@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>party-time study log</title>
+<title>__TITLE__</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=VT323&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -28,6 +28,13 @@ header {
 }
 .brand { font-weight: 600; letter-spacing: .01em; white-space: nowrap; }
 .brand small { font-weight: 400; color: var(--chrome-dim); margin-left: 8px; }
+.clock { display: flex; align-items: center; gap: 8px; flex: 1 1 420px; min-width: 0; }
+.clock button { padding: 5px 9px; border-radius: 8px; background: #ffffff12; font-size: 12.5px; color: var(--chrome); white-space: nowrap; }
+.clock button:hover:not(:disabled) { background: #ffffff24; }
+.clock button:disabled { opacity: .45; cursor: default; }
+#play { width: 34px; }
+#when { flex: 1; min-width: 80px; accent-color: #f0b35a; }
+#exact { background: #ffffff12; color: var(--chrome); border: 0; border-radius: 8px; padding: 4px 8px; font: 12.5px var(--ui); color-scheme: dark; }
 .live { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #5ad17a;
         margin-right: 8px; box-shadow: 0 0 0 0 #5ad17a88; animation: pulse 2s infinite; vertical-align: 1px; }
 .live.stale { background: #8a7f74; animation: none; }
@@ -148,10 +155,13 @@ main { flex: 1; min-height: 0; display: flex; justify-content: center; align-ite
   --line: 34px;
   flex: 1; min-width: 0; overflow-y: auto; position: relative; border-radius: 4px 10px 10px 4px;
   background-color: #fdfaf0;
+  /* the ruling is one line-high tile, repeated: Chrome drops rules from a long repeating-linear-gradient */
   background-image:
     linear-gradient(90deg, #0000 78px, #e8a3a3 78px 79px, #0000 79px 82px, #e8a3a3 82px 83px, #0000 83px),
-    repeating-linear-gradient(#0000 0 calc(var(--line) - 1px), #b5cde6 calc(var(--line) - 1px) var(--line));
+    linear-gradient(#0000 calc(var(--line) - 1px), #b5cde6 calc(var(--line) - 1px));
   background-attachment: local;
+  background-size: 100% 100%, 100% var(--line);
+  background-repeat: no-repeat, repeat-y;
   background-position: 0 0, 0 calc(var(--line) * 2 + 10px);
   box-shadow: 0 20px 60px #000a, inset 0 0 0 1px #e6dfcd;
   padding: calc(var(--line) * 2 + 10px) 36px var(--line) 104px;
@@ -176,7 +186,7 @@ main { flex: 1; min-height: 0; display: flex; justify-content: center; align-ite
           box-shadow: 2px 4px 10px #0002; }
 .sticky:nth-of-type(even) { rotate: 1deg; }
 .stamp { display: inline-block; color: #c0392b; border: 3px solid #c0392b; border-radius: 8px; padding: 0 12px;
-         font: 700 24px/calc(var(--line) - 6px) Caveat, cursive; rotate: -3deg; margin: 3px 0; opacity: .85;
+         font: 700 24px/calc(var(--line) - 6px) Caveat, cursive; rotate: -3deg; margin: 0; opacity: .85;
          text-transform: uppercase; letter-spacing: .03em; }
 .stamp.oops { color: #b8860b; border-color: #b8860b; rotate: 2deg; }
 .month-tabs { display: flex; flex-direction: column; gap: 3px; padding-top: 60px; margin-left: -2px; }
@@ -190,7 +200,7 @@ main { flex: 1; min-height: 0; display: flex; justify-content: center; align-ite
   .tabs { margin-left: 0; }
   .paper { padding-left: 64px; padding-right: 16px; background-image:
     linear-gradient(90deg, #0000 50px, #e8a3a3 50px 51px, #0000 51px),
-    repeating-linear-gradient(#0000 0 calc(var(--line) - 1px), #b5cde6 calc(var(--line) - 1px) var(--line)); }
+    linear-gradient(#0000 calc(var(--line) - 1px), #b5cde6 calc(var(--line) - 1px)); }
   .holes { width: 36px; background-position: -12px 0; }
   .page-title { left: 64px; right: 16px; }
   .monitor { padding: 16px 16px 48px; }
@@ -200,11 +210,19 @@ main { flex: 1; min-height: 0; display: flex; justify-content: center; align-ite
 </head>
 <body>
 <header>
-  <div class="brand"><span class="live" id="live"></span><span id="runname">party-time study</span><small id="simnow"></small></div>
+  <div class="brand"><span id="runname">party-time study</span><small id="simnow"></small></div>
   <div class="tabs" role="tablist">
     <button role="tab" data-view="phone">📱 Texts</button>
     <button role="tab" data-view="computer">🖥️ Email</button>
     <button role="tab" data-view="notebook">📓 Journal</button>
+  </div>
+  <div class="clock">
+    <button id="play" title="Play the year forward">▶</button>
+    <button data-step="-1" title="Back a day ( [ )">−1d</button>
+    <input type="range" id="when" min="0" step="1" aria-label="Current date">
+    <button data-step="1" title="Forward a day ( ] )">+1d</button>
+    <input type="datetime-local" id="exact" aria-label="Exact date and time">
+    <button id="latest">latest</button>
   </div>
   <div class="people" id="people"></div>
   <div class="who" id="who"></div>
@@ -230,12 +248,14 @@ main { flex: 1; min-height: 0; display: flex; justify-content: center; align-ite
     </div>
   </section>
 </main>
+<script id="run-data" type="application/octet-stream">__RUN_DATA__</script>
 <script>
 const COLORS = ["#e0607e","#f08c3a","#d6a514","#5bb35f","#2fa39a","#3a8ee0","#6a6ae0","#a65fd6","#d65fb4","#8a7a5a","#4f7a8a","#c0563c"];
 const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const TABCOLORS = ["#f6b8b8","#f8cf9f","#f7e59a","#c9e6a6","#a8dccf","#a9cdf0","#c4c1f2","#e0bdf0","#f2bfdc","#d9cdb4","#bcd3da","#f0b9a8"];
-const S = { meta: null, texts: [], emails: [], journals: {}, who: "maya", view: "phone", conv: null,
-            mail: { box: "in", open: null, sel: 0 }, month: null };
+// D: the run, as embedded. S: what's on screen. S.cut is the "current date": nothing after it exists.
+let D = null;
+const S = { who: "maya", view: "phone", conv: null, mail: { box: "in", open: null }, month: null, cut: null };
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
@@ -250,69 +270,98 @@ const DOW = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 const clock = p => `${(p.h + 11) % 12 + 1}:${String(p.mi).padStart(2, "0")} ${p.h < 12 ? "AM" : "PM"}`;
 const dayLabel = p => `${DOW[p.dow]}, ${MONTHS[p.mo - 1]} ${p.d}`;
 const ymd = at => (at || "").slice(0, 10);
+const local = at => (at || "").slice(0, 16);  // "2027-03-14T19:05", comparable as a string
+const toMs = s => { const p = parts(s); return Date.UTC(p.y, p.mo - 1, p.d, p.h, p.mi); };
+const fromMs = ms => new Date(ms).toISOString().slice(0, 16);
+function minutes(a, b) { return (toMs(b) - toMs(a)) / 60000; }
 
-const person = k => S.meta?.people.find(p => p.key === k);
-const color = k => COLORS[Math.max(0, S.meta?.people.findIndex(p => p.key === k) ?? 0) % COLORS.length];
+// Lists come sorted by time, so "as of S.cut" is a prefix.
+function upto(list) {
+  let lo = 0, hi = list.length;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (local(list[mid].at) <= S.cut) lo = mid + 1; else hi = mid; }
+  return lo === list.length ? list : list.slice(0, lo);
+}
+
+const person = k => D.people.find(p => p.key === k);
+const color = k => COLORS[Math.max(0, D.people.findIndex(p => p.key === k)) % COLORS.length];
 const first = k => person(k)?.first ?? (k === "party-time" ? "party-time" : k);
 const avatar = (k, cls = "") => `<span class="av ${cls}" style="background:${person(k) ? color(k) : "#8e8e93"}">${esc((first(k) || "?")[0].toUpperCase())}</span>`;
 
-// ---------- data ----------
-async function get(url) { const r = await fetch(url); if (!r.ok) throw new Error(r.status); return r.json(); }
-async function poll() {
-  try {
-    const [meta, t, e] = await Promise.all([get("/api/meta"), get(`/api/texts?since=${S.texts.length}`),
-                                            get(`/api/emails?since=${S.emails.length}`)]);
-    const changed = !S.meta || meta.latest !== S.meta.latest;
-    S.meta = meta; S.texts.push(...t.items); S.emails.push(...e.items);
-    await loadJournal(S.who);
-    $("#live").classList.remove("stale");
-    if (changed || t.items.length || e.items.length) render(true);
-  } catch { $("#live").classList.add("stale"); }
-}
-async function loadJournal(who) {
-  const have = S.journals[who] ??= [];
-  const j = await get(`/api/journal?who=${who}&since=${have.length}`);
-  have.push(...j.items);
-  return j.items.length;
+// ---------- loading the embedded run ----------
+async function load() {
+  const b64 = $("#run-data").textContent.trim();
+  const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+  const text = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+  D = JSON.parse(text);
+  S.start = local(D.start); S.end = local(D.latest);
 }
 
-// ---------- routing: #view/person ----------
-// #phone-theo-group, #computer-maya-in2, #notebook-rosa-9
+// ---------- routing: #view-person-extra@2027-03-14T19:05 ----------
 function readHash() {
-  const [v, w, x] = location.hash.slice(1).split("-");
+  const [route, at] = decodeURIComponent(location.hash.slice(1)).split("@");
+  const [v, w, x] = route.split("-");
   if (["phone", "computer", "notebook"].includes(v)) S.view = v;
   if (w) S.who = w;
   if (S.view === "phone") S.conv = x || null;
   if (S.view === "computer") { const m = /^(in|out)(\d*)$/.exec(x || "");
     S.mail = m ? { box: m[1], open: m[2] === "" ? null : Number(m[2]) } : { box: "in", open: null }; }
   if (S.view === "notebook") S.month = Number(x) || null;
+  S.cut = at && parts(at) ? clamp(local(at)) : S.cut ?? S.end;
 }
-function go(changes) {
-  Object.assign(S, changes);
+function writeHash() {
   const x = S.view === "phone" ? (S.conv || "") : S.view === "computer" ? S.mail.box + (S.mail.open ?? "")
           : (S.month || "");
-  history.replaceState(null, "", `#${S.view}-${S.who}` + (x === "" ? "" : `-${x}`));
-  render();
+  history.replaceState(null, "", `#${S.view}-${S.who}` + (x === "" ? "" : `-${x}`) + (S.cut === S.end ? "" : `@${S.cut}`));
+}
+function go(changes, keep = false) { Object.assign(S, changes); writeHash(); render(keep); }
+const clamp = c => c < S.start ? S.start : c > S.end ? S.end : c;
+
+// ---------- the clock ----------
+let pending = 0;
+function setCut(c, keep = true) {
+  S.cut = clamp(c);
+  writeHash();
+  cancelAnimationFrame(pending);
+  pending = requestAnimationFrame(() => render(keep));
+}
+function renderClock() {
+  const p = parts(S.cut), slider = $("#when");
+  const days = Math.round((toMs(S.end) - toMs(S.start)) / 86400000);
+  slider.max = days * 24;
+  if (document.activeElement !== slider) slider.value = Math.round((toMs(S.cut) - toMs(S.start)) / 3600000);
+  if (document.activeElement !== $("#exact")) { $("#exact").value = S.cut; $("#exact").min = S.start; $("#exact").max = S.end; }
+  $("#simnow").textContent = `${dayLabel(p)}, ${p.y} · ${clock(p)}`;
+  $("#latest").disabled = S.cut === S.end;
+  $("#latest").textContent = S.cut === S.end ? "latest" : "→ latest";
+}
+let playing = null;
+function play(on) {
+  clearInterval(playing); playing = null;
+  $("#play").textContent = on ? "❚❚" : "▶";
+  if (!on) return;
+  if (S.cut === S.end) setCut(S.start);
+  playing = setInterval(() => {
+    if (S.cut >= S.end) return play(false);
+    setCut(fromMs(toMs(S.cut) + 3 * 3600000));
+  }, 250);
 }
 
 // ---------- chrome ----------
 function renderChrome() {
-  const m = S.meta;
-  $("#runname").textContent = m.run;
-  const p = parts(m.latest);
-  $("#simnow").textContent = p ? `${dayLabel(p)}, ${p.y} · ${clock(p)}` : "";
-  $("#people").innerHTML = m.people.map(x =>
+  $("#runname").textContent = D.run;
+  $("#people").innerHTML = D.people.map(x =>
     `<button class="chip" data-who="${x.key}" aria-pressed="${x.key === S.who}">${avatar(x.key)}${esc(x.first)}</button>`).join("");
   document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.view === S.view));
   document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === `v-${S.view}`));
   const me = person(S.who);
   $("#who").innerHTML = `<b>${esc(me.name)}</b>, ${me.age}, ${esc(me.job)} · <i>texts like:</i> ${esc(me.voice)}`;
+  renderClock();
 }
 
 // ---------- phone ----------
 function conversations(who) {
   const convs = new Map([["group", []]]);
-  for (const t of S.texts) {
+  for (const t of upto(D.texts)) {
     if (t.to === "group") convs.get("group").push(t);
     else if (t.from === who || t.to === who) {
       const other = t.from === who ? t.to : t.from;
@@ -320,15 +369,13 @@ function conversations(who) {
       convs.get(other).push(t);
     }
   }
-  for (const list of convs.values()) list.sort((a, b) => a.at < b.at ? -1 : a.at > b.at ? 1 : 0);
   return [...convs.entries()].filter(([k, l]) => l.length)
     .sort((a, b) => (b[1].at(-1).at > a[1].at(-1).at ? 1 : -1));
 }
 function shortWhen(at) {
-  const p = parts(at), now = parts(S.meta.latest);
-  if (!p) return "";
-  if (ymd(at) === ymd(S.meta.latest)) return clock(p);
-  if (p.y === now.y && Math.abs(p.mo * 31 + p.d - (now.mo * 31 + now.d)) < 7) return DOW[p.dow];
+  const p = parts(at), now = parts(S.cut);
+  if (ymd(at) === ymd(S.cut)) return clock(p);
+  if (minutes(at, S.cut) < 6 * 1440) return DOW[p.dow];
   return `${p.mo}/${p.d}/${String(p.y).slice(2)}`;
 }
 function renderPhone(keepScroll) {
@@ -336,8 +383,8 @@ function renderPhone(keepScroll) {
   const old = $(".thread, .convs", scr);
   const atBottom = old && old.scrollHeight - old.scrollTop - old.clientHeight < 40;
   const prevTop = old?.scrollTop;
-  const p = parts(S.meta.latest);
-  let html = `<div class="island"></div><div class="status"><span>${p ? clock(p).replace(/ [AP]M/, "") : ""}</span><span class="icons">▂▄▆ ▭</span></div>`;
+  const p = parts(S.cut);
+  let html = `<div class="island"></div><div class="status"><span>${clock(p).replace(/ [AP]M/, "")}</span><span class="icons">▂▄▆ ▭</span></div>`;
   const convs = conversations(S.who);
   if (!S.conv) {
     html += `<div class="convs"><div class="bigtitle">Messages</div><div class="search">🔍 Search</div>` +
@@ -372,60 +419,61 @@ function renderPhone(keepScroll) {
         `<div class="bubble" title="${esc(dayLabel(tp) + " " + clock(tp))}">${esc(t.body)}</div></div></div>`;
       prev = t;
     });
-    html += (list.length ? "" : `<div class="empty">No messages.</div>`) + `</div>`;
+    html += (list.length ? "" : `<div class="empty">No messages yet.</div>`) + `</div>`;
     html += `<div class="composer"><span class="plus">+</span><span class="field">iMessage</span></div>`;
   }
   scr.innerHTML = html;
   const box = $(".thread, .convs", scr);
+  // Scrubbing the clock keeps you pinned to the newest message, like a phone does.
   if (S.conv && (!keepScroll || atBottom)) box.scrollTop = box.scrollHeight;
   else if (keepScroll && prevTop != null) box.scrollTop = prevTop;
 }
-function minutes(a, b) { const p = parts(a), q = parts(b); return (Date.UTC(q.y, q.mo-1, q.d, q.h, q.mi) - Date.UTC(p.y, p.mo-1, p.d, p.h, p.mi)) / 60000; }
 
 // ---------- computer ----------
-let typing = null;
-function mailbox() {
-  const mine = S.who;
-  return S.mail.box === "in"
-    ? S.emails.filter(e => e.to === mine)
-    : S.emails.filter(e => e.from === mine);
+let typing = null, typed = null;
+function mailbox(box = S.mail.box) {
+  const all = upto(D.emails);
+  return box === "in" ? all.filter(e => e.to === S.who) : all.filter(e => e.from === S.who);
 }
 function pad(s, n) { s = String(s); return s.length > n ? s.slice(0, n - 1) + "…" : s.padEnd(n); }
 function renderComputer(keepScroll) {
   const term = $("#term"); const me = person(S.who);
   if (typing) { cancelAnimationFrame(typing); typing = null; }
   const box = mailbox();
-  const inN = S.emails.filter(e => e.to === S.who).length, outN = S.emails.filter(e => e.from === S.who).length;
   const head = `<span class="dim">PARTYNET MAIL v1.0          ${esc(me.email.toUpperCase())}</span>\n` +
-    `<span class="menu"><button data-box="in" class="${S.mail.box === "in" ? "inv" : ""}">[I]NBOX ${inN}</button>` +
-    `<button data-box="out" class="${S.mail.box === "out" ? "inv" : ""}">[S]ENT ${outN}</button></span>` +
+    `<span class="menu"><button data-box="in" class="${S.mail.box === "in" ? "inv" : ""}">[I]NBOX ${mailbox("in").length}</button>` +
+    `<button data-box="out" class="${S.mail.box === "out" ? "inv" : ""}">[S]ENT ${mailbox("out").length}</button></span>` +
     `<span class="dim">${"=".repeat(52)}</span>\n`;
-  if (S.mail.open == null) {
+  if (S.mail.open == null || !box[S.mail.open]) {
+    S.mail.open = null;
     const rows = box.map((e, i) => ({ e, i })).reverse();
     term.innerHTML = head + (rows.length ? rows.map(({ e, i }) => {
       const p = parts(e.at); const other = S.mail.box === "in" ? first(e.from) : first(e.to);
-      const date = p ? `${String(p.mo).padStart(2, "0")}/${String(p.d).padStart(2, "0")}` : "--/--";
+      const date = `${String(p.mo).padStart(2, "0")}/${String(p.d).padStart(2, "0")}`;
       return `<button data-mail="${i}">${pad(i + 1, 4)}${date}  ${pad(String(other).toUpperCase(), 11)}${esc(e.subject || "(no subject)")}</button>`;
     }).join("") : `\nNO MAIL.\n`) + `\n<span class="dim">ARROWS + ENTER TO READ.</span> <span class="cursor"></span>`;
     if (!keepScroll) term.scrollTop = 0;
+    typed = null;
     return;
   }
-  const e = box[S.mail.open]; if (!e) { S.mail.open = null; return renderComputer(); }
+  const e = box[S.mail.open];
   const p = parts(e.at);
-  const top = head + `<button data-mail="" class="">[ESC] BACK TO ${S.mail.box === "in" ? "INBOX" : "SENT"}</button>\n` +
+  const top = head + `<button data-mail="">[ESC] BACK TO ${S.mail.box === "in" ? "INBOX" : "SENT"}</button>\n` +
     `FROM: ${esc(String(first(e.from)).toUpperCase())}\nTO:   ${esc(String(person(e.to)?.email ?? e.to).toUpperCase())}\n` +
-    `DATE: ${p ? esc(dayLabel(p).toUpperCase() + " " + p.y + " " + clock(p)) : ""}\nSUBJ: ${esc(e.subject)}\n` +
+    `DATE: ${esc(dayLabel(p).toUpperCase() + " " + p.y + " " + clock(p))}\nSUBJ: ${esc(e.subject)}\n` +
     `<span class="dim">${"-".repeat(52)}</span>\n\n`;
   const body = String(e.body).replace(/\r/g, "");
-  if (keepScroll) { term.innerHTML = top + esc(body) + `<span class="cursor"></span>`; return; }
+  const done = () => { term.innerHTML = top + esc(body) + `<span class="cursor"></span>`; };
+  if (keepScroll || typed === e) return done();  // only type it out the first time it's opened
+  typed = e;
   let n = 0; term.scrollTop = 0;
   const step = () => {
     n = Math.min(body.length, n + 5);
     term.innerHTML = top + esc(body.slice(0, n)) + `<span class="cursor"></span>`;
-    if (n < body.length) typing = requestAnimationFrame(step); else typing = null;
+    typing = n < body.length ? requestAnimationFrame(step) : null;
   };
   step();
-  term.onclick = ev => { if (typing && !ev.target.closest("button")) { cancelAnimationFrame(typing); typing = null; n = body.length; term.innerHTML = top + esc(body) + `<span class="cursor"></span>`; } };
+  term.onclick = ev => { if (typing && !ev.target.closest("button")) { cancelAnimationFrame(typing); typing = null; done(); } };
 }
 
 // ---------- notebook ----------
@@ -433,20 +481,19 @@ function renderNotebook(keepScroll) {
   const paper = $("#paper");
   const atBottom = paper.scrollHeight - paper.scrollTop - paper.clientHeight < 60;
   const prevTop = paper.scrollTop;
-  const entries = (S.journals[S.who] || []).slice().sort((a, b) => a.at < b.at ? -1 : 1);
-  const months = new Set(entries.map(e => parts(e.at)?.mo));
-  const latestMonth = entries.length ? parts(entries.at(-1).at).mo : 1;
-  if (!S.month || !months.has(S.month)) S.month = latestMonth;
+  const entries = upto(D.journals[S.who] || []);
+  const months = new Set(entries.map(e => parts(e.at).mo));
+  const nowMonth = parts(S.cut).mo;
+  const month = S.month && months.has(S.month) ? S.month : nowMonth;
   $("#months").innerHTML = MONTHS.map((m, i) =>
-    `<button data-month="${i + 1}" style="background:${TABCOLORS[i]}" aria-selected="${S.month === i + 1}" ${months.has(i + 1) ? "" : "disabled"}>${m}</button>`).join("");
+    `<button data-month="${i + 1}" style="background:${TABCOLORS[i]}" aria-selected="${month === i + 1}" ${months.has(i + 1) ? "" : "disabled"}>${m}</button>`).join("");
   const me = person(S.who);
-  const shown = entries.filter(e => parts(e.at)?.mo === S.month);
-  let html = `<div class="page-title"><span>${esc(me.first)}'s journal</span><small>${MONTHS[S.month - 1]} ${entries[0] ? parts(entries[0].at).y : ""}</small></div>`;
+  const shown = entries.filter(e => parts(e.at).mo === month);
+  let html = `<div class="page-title"><span>${esc(me.first)}'s journal</span><small>${MONTHS[month - 1]} ${parts(S.cut).y}</small></div>`;
   for (const e of shown) {
     const p = parts(e.at);
     if (e.event) {
-      const oops = e.mark !== "attending";
-      html += `<div class="entry"><span class="stamp ${oops ? "oops" : ""}">${esc(dayLabel(p))} · ${esc(e.event)}</span></div>`;
+      html += `<div class="entry"><span class="stamp ${e.mark !== "attending" ? "oops" : ""}">${esc(dayLabel(p))} · ${esc(e.event)}</span></div>`;
       continue;
     }
     html += `<div class="entry"><h3><u>${esc(dayLabel(p))}, ${clock(p).toLowerCase()}</u></h3>`;
@@ -462,33 +509,46 @@ function renderNotebook(keepScroll) {
   }
   if (!shown.length) html += `<p class="thought">Nothing written yet.</p>`;
   paper.innerHTML = html;
-  if (keepScroll && !atBottom) paper.scrollTop = prevTop;
-  else if (S.month === latestMonth) paper.scrollTop = paper.scrollHeight;
-  else if (!keepScroll) paper.scrollTop = 0;
+  // Keep the writing on the lines: round each sticky note up to a whole number of lines.
+  const line = parseFloat(getComputedStyle(paper).getPropertyValue("--line"));
+  for (const n of paper.querySelectorAll(".sticky")) {
+    n.style.marginBottom = "0px";
+    const h = n.getBoundingClientRect().height + 8;  // + its top margin
+    n.style.marginBottom = `${Math.ceil(h / line) * line - h}px`;
+  }
+  if (keepScroll && !atBottom && month !== nowMonth) paper.scrollTop = prevTop;
+  else if (month === nowMonth) paper.scrollTop = paper.scrollHeight;  // the newest page, open at the last line
+  else paper.scrollTop = 0;
 }
 
 // ---------- glue ----------
 function render(keepScroll = false) {
-  if (!S.meta) return;
-  if (!person(S.who)) S.who = S.meta.people[0].key;
+  if (!D) return;
+  if (!person(S.who)) S.who = D.people[0].key;
   renderChrome();
   if (S.view === "phone") renderPhone(keepScroll);
   if (S.view === "computer") renderComputer(keepScroll);
   if (S.view === "notebook") renderNotebook(keepScroll);
 }
-document.addEventListener("click", async ev => {
+document.addEventListener("click", ev => {
   const b = ev.target.closest("button"); if (!b) return;
   if (b.dataset.view) go({ view: b.dataset.view });
-  else if (b.dataset.who) { S.conv = null; S.mail = { box: S.mail.box, open: null }; S.month = null;
-    await loadJournal(b.dataset.who); go({ who: b.dataset.who }); }
+  else if (b.dataset.who) go({ who: b.dataset.who, conv: null, mail: { box: S.mail.box, open: null }, month: null });
   else if ("conv" in b.dataset) go({ conv: b.dataset.conv || null });
   else if (b.dataset.box) go({ mail: { box: b.dataset.box, open: null } });
   else if ("mail" in b.dataset) go({ mail: { ...S.mail, open: b.dataset.mail === "" ? null : Number(b.dataset.mail) } });
   else if (b.dataset.month) go({ month: Number(b.dataset.month) });
+  else if (b.dataset.step) setCut(fromMs(toMs(S.cut) + Number(b.dataset.step) * 86400000));
+  else if (b.id === "latest") setCut(S.end);
+  else if (b.id === "play") play(!playing);
 });
+$("#when").addEventListener("input", ev => setCut(fromMs(toMs(S.start) + Number(ev.target.value) * 3600000)));
+$("#exact").addEventListener("change", ev => ev.target.value && setCut(ev.target.value.slice(0, 16)));
 document.addEventListener("keydown", ev => {
-  if (S.view !== "computer") return;
+  if (ev.target.matches("input")) return;
   const k = ev.key.toLowerCase();
+  if (k === "[" || k === "]") return setCut(fromMs(toMs(S.cut) + (k === "]" ? 1 : -1) * 86400000));
+  if (S.view !== "computer") return;
   if (k === "escape" && S.mail.open != null) go({ mail: { ...S.mail, open: null } });
   else if (k === "i" && !ev.metaKey && !ev.ctrlKey) go({ mail: { box: "in", open: null } });
   else if (k === "s" && !ev.metaKey && !ev.ctrlKey) go({ mail: { box: "out", open: null } });
@@ -499,10 +559,11 @@ document.addEventListener("keydown", ev => {
     btns[Math.max(0, Math.min(btns.length - 1, i < 0 ? 0 : i + (k === "arrowdown" ? 1 : -1)))].focus();
   }
 });
-window.addEventListener("hashchange", () => { readHash(); loadJournal(S.who).then(() => render()); });
-readHash();
-poll().then(() => render());
-setInterval(poll, 10000);
+window.addEventListener("hashchange", () => { readHash(); render(); });
+load().then(() => { readHash(); render(); }).catch(err => {
+  document.querySelector("main").innerHTML = `<p style="max-width:40em">Couldn't read the run embedded in this page: ${esc(err.message)}.
+    It needs a current browser (one with DecompressionStream).</p>`;
+});
 </script>
 </body>
 </html>

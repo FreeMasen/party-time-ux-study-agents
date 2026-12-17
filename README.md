@@ -76,11 +76,17 @@ who, what happened). `-f` follows a live run, `--sort` orders a finished one
 by simulated time, `--only text,group_text` shows just the conversations,
 `--who rosa,maya` just those people, `--pages` adds every page view.
 
-`./logsite.py runs/<run>` serves a website for reading it at
-http://127.0.0.1:8765: pick a person and see their texts as a phone, their
-email on an old green-screen computer, and their turns as a handwritten
-journal (one page per month). It follows a live run. It listens on localhost
-only; for a run on another machine, `ssh -L 8765:localhost:8765 <host>`.
+`./logsite.py runs/<run>` writes `runs/<run>.html`, one self-contained page
+with the run gzipped inside it (about 2 MB for a year), to open from disk or
+send to someone. Pick a person and see their texts as a phone, their email on
+an old green-screen computer, and their turns as a handwritten journal (a page
+a month). The clock along the top winds the whole thing back to any moment:
+drag it, step a day (`[` and `]`), type a date, or press ▶ to watch the year
+play. The address bar keeps your place, e.g. `#phone-theo-group@2027-02-13T12:00`.
+
+For a run that's still going, `./logsite.py runs/<run> --serve` serves the page
+at http://127.0.0.1:8765 and rebuilds it on every reload. It listens on
+localhost only; from another machine, `ssh -L 8765:localhost:8765 <host>`.
 
 ## Output
 

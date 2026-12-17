@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
-"""A little website for reading a run: everyone's texts as a phone, their
-email as an old computer, and their turns as a handwritten journal.
+"""Turn a run into one self-contained web page: everyone's texts as a phone,
+their email as an old computer, and their turns as a handwritten journal,
+with a clock you can wind back to see how things stood on any day.
 
-    ./logsite.py runs/year-1              # http://127.0.0.1:8765
-    ./logsite.py runs/year-1 --port 9000
+    ./logsite.py runs/year-1                  # writes runs/year-1.html
+    ./logsite.py runs/year-1 -o ~/year-1.html
+    ./logsite.py runs/year-1 --serve          # rebuilt on each reload, for a live run
 
-It follows log.jsonl as the run writes it, so you can leave it open during a
-run. It only listens on localhost; from another machine, tunnel to it:
+The page carries the run inside it (gzipped), so it opens from disk, works
+offline (apart from its fonts) and can be copied anywhere. --serve listens on
+localhost only; from another machine, tunnel to it:
 
     ssh -L 8765:localhost:8765 rfm@<server>
 """
@@ -14,13 +17,15 @@ run. It only listens on localhost; from another machine, tunnel to it:
 from __future__ import annotations
 
 import argparse
+import base64
+import gzip
+import html
 import json
 import sys
 import threading
 from email.utils import parseaddr
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -152,16 +157,26 @@ class Run:
                 steps.append(action(name, args if isinstance(args, dict) else {}, results.get(c.get("id"), "")))
         return {"at": r["at"], "why": r.get("reasons", []), "steps": steps}
 
-    # ---- what the page asks for ----
-
-    def meta(self) -> dict:
-        return {"run": self.log.parent.name, "latest": self.latest, "counts": self.counts,
+    def data(self) -> dict:
+        """Everything the page needs, each list in time order (the page's clock relies on it)."""
+        by_time = lambda xs: sorted(xs, key=lambda x: x["at"][:16])
+        stamps = [t["at"] for t in self.texts] + [e["at"] for j in self.journal.values() for e in j]
+        return {"run": self.log.parent.name, "start": min(stamps, default=self.latest), "latest": self.latest,
                 "people": [{"key": p.key, "name": p.name, "first": p.first, "age": p.age, "job": p.job,
                             "voice": VOICES[p.key], "email": p.email} for p in PERSONAS],
-                "parties": self.parties}
+                "texts": by_time(self.texts), "emails": by_time(self.emails),
+                "journals": {k: by_time(v) for k, v in self.journal.items()}, "parties": self.parties}
 
-    def since(self, items: list, n: int) -> dict:
-        return {"total": len(items), "items": items[n:]}
+
+def build(run: Run) -> bytes:
+    run.refresh()
+    with run.lock:
+        data = json.dumps(run.data(), ensure_ascii=False, separators=(",", ":")).encode()
+        name = run.log.parent.name
+    packed = base64.b64encode(gzip.compress(data, 9)).decode()
+    page = (HERE / "logsite.html").read_text()
+    return (page.replace("__TITLE__", html.escape(f"{name} · party-time study"), 1)
+                .replace("__RUN_DATA__", packed, 1).encode())
 
 
 def serve(run: Run, port: int):
@@ -169,37 +184,20 @@ def serve(run: Run, port: int):
         def log_message(self, *a):
             pass
 
-        def send(self, body: bytes, ctype: str):
+        def do_GET(self):
+            if self.path.split("?")[0] != "/":
+                self.send_error(404)
+                return
+            body = build(run)
             self.send_response(200)
-            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
             self.wfile.write(body)
 
-        def do_GET(self):
-            u = urlparse(self.path)
-            q = {k: v[0] for k, v in parse_qs(u.query).items()}
-            n = int(q.get("since", 0) or 0)
-            if u.path == "/":
-                return self.send((HERE / "logsite.html").read_bytes(), "text/html; charset=utf-8")
-            run.refresh()
-            with run.lock:
-                if u.path == "/api/meta":
-                    data = run.meta()
-                elif u.path == "/api/texts":
-                    data = run.since(run.texts, n)
-                elif u.path == "/api/emails":
-                    data = run.since(run.emails, n)
-                elif u.path == "/api/journal" and q.get("who") in run.journal:
-                    data = run.since(run.journal[q["who"]], n)
-                else:
-                    self.send_error(404)
-                    return
-            self.send(json.dumps(data, ensure_ascii=False).encode(), "application/json")
-
     httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
-    print(f"Reading {run.log}\nOpen http://127.0.0.1:{port}  (Ctrl-C to stop)", flush=True)
+    print(f"Reading {run.log}\nOpen http://127.0.0.1:{port} and reload for the latest (Ctrl-C to stop)", flush=True)
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
@@ -209,6 +207,8 @@ def serve(run: Run, port: int):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("run", help="a run directory (runs/<name>), its log.jsonl, or runs/<name>.log")
+    ap.add_argument("-o", "--out", help="where to write the page (default: runs/<name>.html)")
+    ap.add_argument("--serve", action="store_true", help="serve it instead, rebuilt on each reload")
     ap.add_argument("--port", type=int, default=8765)
     a = ap.parse_args()
     p = Path(a.run)
@@ -219,8 +219,11 @@ def main():
     if not p.exists():
         sys.exit(f"no event log at {p}")
     run = Run(p.resolve())
-    run.refresh()
-    serve(run, a.port)
+    if a.serve:
+        return serve(run, a.port)
+    out = Path(a.out) if a.out else p.parent.with_suffix(".html")
+    out.write_bytes(build(run))
+    print(f"Wrote {out} ({out.stat().st_size / 1e6:.1f} MB)")
 
 
 if __name__ == "__main__":
