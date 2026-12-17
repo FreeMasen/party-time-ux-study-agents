@@ -126,6 +126,8 @@ class Agent:
             "are short and casual. Nobody is watching you test the app; just live your year.",
             "party-time basics you already know: each person has a personal link (it signs you in, like a key); "
             "once you've opened it in a browser, that browser remembers you and you can go straight to /events.",
+            "Parties happen in the real world: you've only been to one if you actually go (the go_to_party tool) "
+            "on the day. Deciding to skip it, or forgetting, is fine too.",
         ])
 
     def turn(self, now: datetime, reasons: list[str]) -> list[dict]:

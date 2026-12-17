@@ -96,6 +96,8 @@ class Study:
         csv.unlink()
         guests = {g["guest"]["name"]: g["guest"] for g in self.server.admin_get("/guests")}
         maya_link = guests[maya.name]["link"]
+        # Guest ids stay put when people rename themselves or change email.
+        self.guest_ids = {guests[p.name]["guest_id"]: p.key for p in PERSONAS}
         self.agents[ADMIN].journal.append(
             f"December: set up party-time on my home server (party-admin init), and imported the other eleven "
             f"as guests (party-admin guest import). My own link: {maya_link}")
@@ -205,6 +207,8 @@ class Study:
         for e in self.events.values():
             start = _local(e["starts_at"])
             hosts = self.host_keys(e)
+            if start.date() == d:
+                self.nudge_guests(e, start, hosts)
             if e["cancelled"]:
                 continue
             if start.date() == d:
@@ -241,6 +245,19 @@ class Study:
             if a.calendars:
                 self.schedule(k, datetime(d.year, d.month, d.day, 12, self.rng.randint(0, 59), tzinfo=TZ),
                               "_poll calendar")
+
+    def nudge_guests(self, e: dict, start: datetime, hosts: list[str]):
+        """People who said yes or maybe remember the party on the day. That
+        includes cancelled parties: whether they heard is what's tested."""
+        try:
+            rows = self.server.admin_get(f"/events/{e['id']}/rsvps")
+        except Exception:
+            return
+        for row in rows:
+            key = self.guest_ids.get(row["guest"]["guest_id"])
+            if key and key not in hosts and row.get("response") in ("yes", "maybe"):
+                self.schedule(key, start - timedelta(hours=3),
+                              f"you said {row['response']} to \"{e['title']}\", and it's today")
 
     def poll_feeds(self, a: Agent, now: datetime):
         fresh = []
