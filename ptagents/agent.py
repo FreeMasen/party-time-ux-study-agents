@@ -123,7 +123,8 @@ class Agent:
             "then, using the tools, and then stop by replying with a short line about what you did or how you "
             "feel (no tools). Doing nothing is often realistic. Stay fully in character: be as busy, forgetful, "
             "impatient, generous or confused as you really are, and say what you really think in texts. Texts "
-            "are short and casual. Nobody is watching you test the app; just live your year.",
+            "are short and casual. Like most people, you read the group chat far more than you post in it, and "
+            "you don't answer every message. Nobody is watching you test the app; just live your year.",
             "party-time basics you already know: each person has a personal link (it signs you in, like a key); "
             "once you've opened it in a browser, that browser remembers you and you can go straight to /events.",
             "Parties happen in the real world: you've only been to one if you actually go (the go_to_party tool) "

@@ -54,6 +54,9 @@ class Study:
         self.log_lock = threading.Lock()
         self.logf = open(out / "log.jsonl", "a")
         self.attending: dict[int, set[str]] = {}
+        # When the group chat last woke each agent, to keep chatter from
+        # waking everyone over and over.
+        self.last_chat_wake: dict[str, datetime] = {}
         self.events: dict[int, dict] = {}
         self.warned: set[tuple[int, str]] = set()
         self.stats = {"turns": 0, "texts": 0, "group": 0, "emails": 0, "app_emails": 0, "pages": 0,
@@ -379,10 +382,21 @@ class Study:
             if k == sender.p.key:
                 continue
             r.deliver(Message("group", sender.p.first, at, body))
+            # People mostly read the group chat; a busy thread doesn't make
+            # everyone pick up their phone again and again. Unread messages
+            # wait for their next look.
             mentioned = re.search(rf"\b{re.escape(r.p.first)}\b", body, re.I)
-            if mentioned or self.rng.random() < 0.35:
-                self.schedule(k, at + self.lag(r.p.text_lag_hours * (1 if mentioned else 2)),
-                              f"the group chat ({sender.p.first})")
+            last = self.last_chat_wake.get(k)
+            if mentioned:
+                if last and at - last < timedelta(hours=1):
+                    continue
+                when = at + self.lag(r.p.text_lag_hours)
+            else:
+                if (last and at - last < timedelta(hours=8)) or self.rng.random() >= 0.15:
+                    continue
+                when = at + self.lag(r.p.text_lag_hours * 3)
+            self.last_chat_wake[k] = when
+            self.schedule(k, when, f"the group chat ({sender.p.first})")
         self.stats["group"] += 1
         self.record("group_text", at=at, sender=sender.p.key, body=body)
 
