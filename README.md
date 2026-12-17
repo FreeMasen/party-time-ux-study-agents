@@ -69,6 +69,13 @@ Useful knobs: `--concurrency` (LLM requests at once, default 6),
 `--temperature` (default 0.9), `--app-email off` (party-time without outgoing
 email), `--seed`, `--base-url` for another OpenAI-compatible provider.
 
+## Watching a run
+
+`./viewlog.py runs/<run>` prints the log as a terminal log (simulated time,
+who, what happened). `-f` follows a live run, `--sort` orders a finished one
+by simulated time, `--only text,group_text` shows just the conversations,
+`--who rosa,maya` just those people, `--pages` adds every page view.
+
 ## Output
 
 Each run writes `runs/<timestamp>/`:
