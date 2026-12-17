@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from typing import TYPE_CHECKING
 
-from .personas import ADMIN, Persona, group_description, persona_card
+from .personas import ADMIN, VOICES, Persona, group_description, persona_card
 from .world import Browser
 
 if TYPE_CHECKING:
@@ -124,7 +124,8 @@ class Agent:
             "then, using the tools, and then stop by replying with a short line about what you did or how you "
             "feel (no tools). Doing nothing is often realistic. Stay fully in character: be as busy, forgetful, "
             "impatient, generous or confused as you really are, and say what you really think in texts. Texts "
-            "are short and casual. Like most people, you read the group chat far more than you post in it, and "
+            "are short and sound like you (see 'How you text'), not like your friends: when people in the group "
+            "share a running joke or catchphrase, you can laugh at it, but you don't start talking that way. Like most people, you read the group chat far more than you post in it, and "
             "you don't answer every message. Nobody is watching you test the app; just live your year.",
             "party-time basics you already know: each person has a personal link (it signs you in, like a key); "
             "once you've opened it in a browser, that browser remembers you and you can go straight to /events.",
@@ -215,6 +216,7 @@ class Agent:
         subs = [f"feed {u}" for u in self.feeds] + [f"calendar {u}" for u in self.calendars]
         if subs:
             parts.append("You're subscribed to: " + ", ".join(subs))
+        parts.append(f"If you text anyone, write the way you always do: {VOICES[self.p.key]}")
         return "\n\n".join(parts)
 
     def _compress(self):
@@ -222,7 +224,8 @@ class Agent:
         prompt = (f"These are {self.p.first}'s diary notes, oldest first. Write a first-person summary "
                   "(under 250 words) that keeps: people and plans, parties you went to or missed, anything that "
                   "went wrong or right with party-time and how you felt about it, and any party-time links or "
-                  "addresses you rely on (copy them exactly).\n\n"
+                  "addresses you rely on (copy them exactly). Write it in plain, everyday language: describe "
+                  "what happened, and leave out the group's in-jokes and nicknames.\n\n"
                   + (f"Your earlier summary: {self.summary}\n\n" if self.summary else "")
                   + "\n".join(old))
         msg = self.study.llm.chat([{"role": "system", "content": persona_card(self.p)},
@@ -263,7 +266,7 @@ class Agent:
                 return "Empty text not sent.", "tried to send an empty text"
             if to.strip().lower() in ("group", "group chat", "the usual suspects", "everyone"):
                 s.group_text(self, body, at)
-                return "Sent to the group chat.", f"group chat: \"{body[:120]}\""
+                return "Sent to the group chat.", f"group chat: \"{body[:60]}\""
             names, unknown = s.resolve_people(to)
             if unknown:
                 return (f"{', '.join(unknown)} isn't one of the twelve in the study, so you can't reach them "
@@ -271,7 +274,7 @@ class Agent:
             for k in names:
                 s.text(self, k, body, at)
             return f"Texted {', '.join(s.agents[k].p.first for k in names)}.", \
-                f"texted {', '.join(s.agents[k].p.first for k in names)}: \"{body[:120]}\""
+                f"texted {', '.join(s.agents[k].p.first for k in names)}: \"{body[:60]}\""
         if name == "read_texts":
             who = str(args.get("with", "")).strip().lower()
             key = "group" if who in ("group", "group chat") else next(

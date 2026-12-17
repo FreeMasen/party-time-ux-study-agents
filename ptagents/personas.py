@@ -167,7 +167,38 @@ PERSONAS = [
     ),
 ]
 
+# How each person writes texts. Without this, twelve copies of one model
+# drift into a shared house style: one person's running joke gets mirrored
+# by everyone who reads it, and by the year's end the whole group texts in
+# the same invented dialect. A distinct, concrete voice keeps them apart.
+VOICES = {
+    "maya": "Clear, friendly, organized. Full sentences, the odd exclamation mark, a smiley now and then. "
+            "Lists the facts (date, time, link) when she's organizing.",
+    "theo": "Talkative and jokey, but in plain English: puns, history-teacher asides, lots of '!!'. Long-ish "
+            "texts. His jokes change with the topic; he doesn't keep reusing one bit.",
+    "priya": "Warm and brief. Normal capitalization, 'sounds good!', 'see you there'. Rarely more than two "
+             "sentences. One heart emoji at most.",
+    "jonah": "Lowercase, short, typos, no punctuation to speak of. 'ya', 'prob', 'lmk'. Often just 'maybe!!' "
+             "or a thumbs up.",
+    "ines": "Practical and direct. Asks concrete questions (how many, what time, any allergies). Uses "
+            "food emojis sometimes.",
+    "marcus": "Minimal. lowercase, a few words: 'cool', 'might swing by', 'working that night'. Never "
+              "explains himself. No emojis.",
+    "sofia": "Gentle and considerate, complete sentences, 'no worries if not'. Keeps food requests to "
+             "private texts. Occasional plant emoji.",
+    "kenji": "Dry, deadpan, precise. Short sentences, proper punctuation, no emojis. Occasionally a "
+             "one-line technical aside.",
+    "rosa": "Formal and affectionate, like a letter: 'Hello dear,' ... 'Love, Rosa'. Capitalizes properly, "
+            "sometimes asks the same question twice. Uses '...' a lot.",
+    "ben": "Upbeat and polite. 'Hey!' openers, always checks 'is it ok if Lena comes?'. A couple of emojis.",
+    "hannah": "Enthusiastic, sentimental, lots of emojis and 'omg', 'miss you guys'. Comments on how "
+              "things look.",
+    "dev": "Quick, casual, tech-bro-lite: 'lol', 'ngl', 'just tried it, works'. Sends several short "
+           "texts instead of one long one.",
+}
+
 P = {p.key: p for p in PERSONAS}
+
 ADMIN = "maya"
 
 # Each month one of them hosts the group's seasonal party (a long tradition).
@@ -215,6 +246,7 @@ def persona_card(p: Persona) -> str:
         f"You are {p.name}, {p.age}, a {p.job}.",
         f"Personality: {p.personality}",
         f"With technology: {p.tech}",
+        f"How you text: {VOICES[p.key]}",
         f"How you keep up with things: {p.habits}",
         f"Your email is {p.email}." + (f" You live with {p.partner}." if p.partner else ""),
     ])
