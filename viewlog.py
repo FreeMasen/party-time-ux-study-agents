@@ -62,7 +62,10 @@ def records(path: Path, follow: bool):
             text = f.readline()
             if text:
                 if text.endswith("\n"):
-                    yield json.loads(text)
+                    try:
+                        yield json.loads(text)
+                    except json.JSONDecodeError:
+                        sys.exit(f"{path} isn't a run's event log; give the run directory (runs/<name>) or its log.jsonl")
                 else:  # a line still being written
                     f.seek(f.tell() - len(text))
                     time.sleep(0.2)
@@ -83,6 +86,10 @@ def main():
     args = ap.parse_args()
 
     path = args.run / "log.jsonl" if args.run.is_dir() else args.run
+    # runs/<name>.log is the run's progress output; its events are in
+    # runs/<name>/log.jsonl.
+    if path.suffix == ".log" and (path.with_suffix("") / "log.jsonl").exists():
+        path = path.with_suffix("") / "log.jsonl"
     if not path.exists():
         sys.exit(f"no log at {path}")
     only = set(args.only.split(",")) if args.only else None
