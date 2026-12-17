@@ -1,0 +1,75 @@
+# party-time agents
+
+A year-long UX study of [party-time](../mashton.party), lived by 12 LLM agents.
+
+Twelve friends in St. Louis (personas in `ptagents/personas.py`) have enrolled
+in a study of party-time, the invite app their friend Maya runs on her home
+server. Each is an LLM agent with its own personality, habits and life events.
+They text each other, use the group chat, email, plan birthdays and the
+group's monthly party, and use the real app through a text-mode browser: they
+open their links, read pages, RSVP, comment, invite people, change their
+email. Maya also has the admin CLI. At the end of the year each agent fills
+in a survey (SUS, task questions, NPS, and their own story) from what it
+remembers.
+
+## Time
+
+One simulated day passes every 15 seconds (`--seconds-per-day`), so 2027
+takes about 91 minutes. Waking hours (7am to 11pm) are spread over those 15
+seconds, and the party-time server's clock is moved to each agent's moment
+before every request, so RSVP windows, link rotation limits and "upcoming"
+lists behave as they would on those dates.
+
+## When agents act
+
+Agents don't act every day. They get a turn when something would make a
+person pick up their phone:
+
+- a text (sooner for quick repliers), a group-chat message that mentions them
+  (or sometimes when it doesn't), an email (after their usual email delay),
+  including the ones party-time itself sends;
+- their RSS reader or calendar app showing something new, if they subscribed
+  to their party-time feed or calendar (polled for free, outside the LLM);
+- their weekly catch-up (for weekly people), reminders they set, their
+  birthday coming up, their turn to host the monthly party, and the day of a
+  party they're hosting;
+- life: Jonah's new phone, Kenji's lost phone, Dev's new laptop, Hannah's
+  move, Ines's sister arriving, storms or a flu two days before a party.
+
+Each turn the agent sees the date, why it's looking, what's new, its
+reminders, and its memory (a running diary, condensed into a summary as it
+grows), then uses tools until it's done.
+
+## Running
+
+Needs Python 3.11+ (standard library only), Rust (to build party-time), and
+an OpenAI-compatible API key. Vultr Inference is the default:
+
+```sh
+# Put the key in a file (or set VULTR_SERVERLESS_INFERENCE_API_KEY):
+mkdir -p ~/.config/vultr && read -s K && printf %s "$K" > ~/.config/vultr/inference.key && chmod 600 ~/.config/vultr/inference.key
+
+./run.py --list-models                 # what your key can use
+./run.py --model <model> --days 7      # a short trial week (~2 minutes)
+./run.py --model <model>               # the whole year (~91 minutes)
+./run.py --stub --days 14 --seconds-per-day 3   # no LLM: tests the harness
+```
+
+The first run builds party-time with the `sim-clock` feature from
+`../mashton.party` into `.build/` (`--repo` and `--binary` change that).
+
+Useful knobs: `--concurrency` (LLM requests at once, default 6),
+`--temperature` (default 0.9), `--app-email off` (party-time without outgoing
+email), `--seed`, `--base-url` for another OpenAI-compatible provider.
+
+## Output
+
+Each run writes `runs/<timestamp>/`:
+
+- `report.md`: numbers, then every agent's survey answers and story
+- `survey.json`, `stats.json`, `config.json`
+- `log.jsonl`: everything, in order: every turn (prompt, tool calls, results),
+  text, email, page view, CLI command, party and complication
+- `prompts/<agent>.txt`: each agent's system prompt
+- `usage.jsonl`: tokens and latency per LLM call
+- `server.log`, `party.duckdb`: the party-time server's log and database

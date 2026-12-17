@@ -1,0 +1,428 @@
+"""The real party-time server and the browsers the agents use on it.
+
+The server is a sim-clock build of party-time: before every request the
+harness moves its clock to the moment the agent is acting in. Agents see
+pages through `Browser`, a small text-mode browser that numbers the links
+and forms on a page so an agent can click and submit them.
+"""
+
+from __future__ import annotations
+
+import email
+import email.policy
+import http.cookiejar
+import json
+import os
+import re
+import shlex
+import socket
+import subprocess
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from html.parser import HTMLParser
+from pathlib import Path
+
+
+def free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+class Server:
+    """One party-time server for the whole study."""
+
+    def __init__(self, binary: Path, repo: Path, workdir: Path, app_email: bool):
+        self.binary, self.repo, self.workdir = binary, repo, workdir
+        self.db = workdir / "party.duckdb"
+        self.token_file = workdir / "admin.token"
+        self.outbox = workdir / "outbox"
+        self.port, self.admin_port = free_port(), free_port()
+        self.base = f"http://127.0.0.1:{self.port}"
+        self.admin_url = f"http://127.0.0.1:{self.admin_port}"
+        self.env = dict(os.environ, RUST_LOG="warn")
+        if app_email:
+            self.env |= {"PARTY_EMAIL": "file", "PARTY_EMAIL_DIR": str(self.outbox),
+                         "PARTY_EMAIL_FROM": "Maya's Parties <parties@example.test>"}
+        else:
+            self.env["PARTY_EMAIL"] = "off"
+        # Requests move the server's clock, so they take turns.
+        self.lock = threading.RLock()
+        self.outbox_lock = threading.Lock()
+        self.proc: subprocess.Popen | None = None
+
+    def globals(self) -> list[str]:
+        return [str(self.binary), "--db", str(self.db), "--public-url", self.base,
+                "--admin-url", self.admin_url, "--admin-token-file", str(self.token_file)]
+
+    def init(self, name: str, email_addr: str):
+        out = subprocess.run(self.globals() + ["init", "--name", name, "--email", email_addr],
+                             cwd=self.repo, env=self.env, capture_output=True, text=True)
+        if out.returncode != 0:
+            raise SystemExit(f"party-time init failed:\n{out.stdout}{out.stderr}")
+
+    def start(self):
+        self.log = open(self.workdir / "server.log", "w")
+        self.proc = subprocess.Popen(
+            self.globals() + ["serve", "--listen", f"127.0.0.1:{self.port}",
+                              "--admin-listen", f"127.0.0.1:{self.admin_port}", "--timezone", "America/Chicago"],
+            cwd=self.repo, env=self.env, stdout=self.log, stderr=subprocess.STDOUT)
+        for _ in range(200):
+            try:
+                urllib.request.urlopen(self.base + "/", timeout=1)
+            except urllib.error.HTTPError:
+                if self.token_file.exists():
+                    break
+            except Exception:
+                pass
+            time.sleep(0.1)
+        else:
+            raise SystemExit(f"party-time didn't start; see {self.workdir / 'server.log'}")
+        self.token = self.token_file.read_text().strip()
+
+    def stop(self):
+        if self.proc:
+            self.proc.terminate()
+            self.proc.wait(timeout=10)
+
+    def set_clock(self, when: datetime):
+        req = urllib.request.Request(
+            self.admin_url + "/clock",
+            data=json.dumps({"at": when.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}).encode(),
+            headers={"Authorization": f"Bearer {self.token}", "Content-Type": "application/json"}, method="POST")
+        urllib.request.urlopen(req, timeout=5).read()
+
+    def admin_get(self, path: str):
+        req = urllib.request.Request(self.admin_url + path, headers={"Authorization": f"Bearer {self.token}"})
+        return json.loads(urllib.request.urlopen(req, timeout=10).read())
+
+    def cli(self, when: datetime, command: str) -> str:
+        """Maya's terminal: `party-admin ...` with the server's settings."""
+        args = shlex.split(command)
+        if args and args[0] in ("party-admin", "party-time"):
+            args = args[1:]
+        if not args:
+            return "usage: party-admin <command> (try `party-admin --help`)"
+        if args[0] in ("serve", "init", "snapshot"):
+            return f"(the study harness doesn't allow `party-admin {args[0]}`)"
+        with self.lock:
+            self.set_clock(when)
+            out = subprocess.run(self.globals() + args, cwd=self.repo, env=self.env,
+                                 capture_output=True, text=True, timeout=60)
+        text = (out.stdout + out.stderr).strip()
+        return text if out.returncode == 0 else f"(exit {out.returncode})\n{text}"
+
+    def fetch(self, opener, when: datetime, url: str, data: bytes | None = None) -> tuple[int, str, str]:
+        """GET or POST as one browser; returns (status, final url, body)."""
+        with self.lock:
+            self.set_clock(when)
+            req = urllib.request.Request(url, data=data, method="POST" if data is not None else "GET")
+            if data is not None:
+                req.add_header("Content-Type", "application/x-www-form-urlencoded")
+            try:
+                resp = opener.open(req, timeout=20)
+                return resp.status, resp.geturl(), resp.read().decode("utf-8", "replace")
+            except urllib.error.HTTPError as e:
+                return e.code, url, e.read().decode("utf-8", "replace")
+            except urllib.error.URLError as e:
+                return 0, url, f"(couldn't connect: {e.reason})"
+
+    def take_outbox(self) -> list[email.message.EmailMessage]:
+        """Emails the app sent since the last call."""
+        msgs = []
+        with self.outbox_lock:
+            if self.outbox.is_dir():
+                for f in sorted(self.outbox.glob("*.eml"), key=lambda p: p.stat().st_mtime):
+                    msgs.append(email.message_from_bytes(f.read_bytes(), policy=email.policy.default))
+                    f.unlink()
+        return msgs
+
+
+# ---- the text-mode browser -------------------------------------------------------------
+
+@dataclass
+class Field:
+    name: str
+    kind: str  # text, email, textarea, datetime-local, checkbox, radio, select, hidden, ...
+    label: str = ""
+    value: str = ""
+    required: bool = False
+    checked: bool = False
+    options: list[tuple[str, str, bool]] = field(default_factory=list)  # (value, label, selected)
+
+
+@dataclass
+class Form:
+    action: str
+    method: str
+    fields: list[Field] = field(default_factory=list)
+    buttons: list[str] = field(default_factory=list)
+
+
+class PageParser(HTMLParser):
+    """Reduces a page to readable text, numbered links and forms."""
+
+    BLOCK = {"p", "div", "section", "article", "header", "footer", "nav", "main", "h1", "h2", "h3", "h4", "li",
+             "ul", "ol", "br", "tr", "table", "fieldset", "legend", "dd", "dt", "blockquote", "pre", "details",
+             "summary"}
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.out: list[str] = []
+        self.links: list[str] = []
+        self.forms: list[Form] = []
+        self.form: Form | None = None
+        self.skip = 0
+        self.title = ""
+        self.in_title = False
+        self.link_text: list[str] | None = None
+        self.label: list[str] | None = None
+        self.recent_text = ""
+        self.textarea: Field | None = None
+        self.select: Field | None = None
+        self.option: tuple[str, bool] | None = None
+        self.radio_labels: list[tuple[Field, str]] = []
+        self.pending_radio: tuple[Field, str] | None = None
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag in ("script", "style", "noscript", "template"):
+            self.skip += 1
+        if self.skip:
+            return
+        if tag == "title":
+            self.in_title = True
+        if tag in self.BLOCK:
+            self.out.append("\n")
+        if tag in ("h1", "h2", "h3"):
+            self.out.append("#" * int(tag[1]) + " ")
+        if tag == "li":
+            self.out.append("- ")
+        if tag == "a" and a.get("href"):
+            self.links.append(a["href"])
+            self.link_text = []
+        if tag == "label":
+            self.label = []
+        if tag == "form":
+            self.form = Form(action=a.get("action", ""), method=(a.get("method") or "get").lower())
+            self.forms.append(self.form)
+            self.out.append(f"\n[form {len(self.forms)}]\n")
+        if tag == "input":
+            kind = (a.get("type") or "text").lower()
+            if kind in ("submit", "button"):
+                if self.form is not None and kind == "submit":
+                    self.form.buttons.append(a.get("value") or "Submit")
+                return
+            f = Field(a.get("name", ""), kind, label=self._label(a), value=a.get("value", ""),
+                      required="required" in a, checked="checked" in a)
+            if "readonly" in a and kind == "text":
+                self.out.append(f" {a.get('aria-label') or 'value'}: {f.value} ")
+            if self.form is not None and f.name:
+                if kind == "radio":
+                    group = next((x for x in self.form.fields if x.name == f.name and x.kind == "radio"), None)
+                    if group is None:
+                        group = Field(f.name, "radio", required=f.required)
+                        self.form.fields.append(group)
+                    group.options.append((f.value, "", f.checked))
+                    self.pending_radio = (group, f.value)
+                else:
+                    self.form.fields.append(f)
+        if tag == "textarea":
+            self.textarea = Field(a.get("name", ""), "textarea", label=self._label(a), required="required" in a)
+        if tag == "select":
+            self.select = Field(a.get("name", ""), "select", label=self._label(a), required="required" in a)
+        if tag == "option" and self.select is not None:
+            self.option = (a.get("value", ""), "selected" in a)
+            self.option_text = []
+        if tag == "button" and self.form is not None and (a.get("type") or "submit") == "submit":
+            self.button_text = []
+            self.in_button = True
+
+    def handle_endtag(self, tag):
+        if tag in ("script", "style", "noscript", "template"):
+            self.skip = max(0, self.skip - 1)
+            return
+        if self.skip:
+            return
+        if tag == "title":
+            self.in_title = False
+        if tag == "a" and self.link_text is not None:
+            text = " ".join("".join(self.link_text).split()) or self.links[-1]
+            self.out.append(f"[link {len(self.links)}: {text}]")
+            self.link_text = None
+        if tag == "label":
+            text = " ".join("".join(self.label or []).split())
+            if self.pending_radio:
+                group, value = self.pending_radio
+                group.options = [(v, text if v == value else l, c) for v, l, c in group.options]
+                self.pending_radio = None
+            elif self.form is not None and self.form.fields and not self.form.fields[-1].label:
+                self.form.fields[-1].label = text
+            self.recent_text = text
+            self.label = None
+        if tag == "textarea" and self.textarea is not None:
+            if self.form is not None:
+                self.form.fields.append(self.textarea)
+            self.textarea = None
+        if tag == "option" and self.option is not None and self.select is not None:
+            text = " ".join("".join(self.option_text).split())
+            self.select.options.append((self.option[0] or text, text, self.option[1]))
+            self.option = None
+        if tag == "select" and self.select is not None:
+            if self.form is not None:
+                self.form.fields.append(self.select)
+            self.select = None
+        if tag == "button" and getattr(self, "in_button", False):
+            if self.form is not None:
+                self.form.buttons.append(" ".join("".join(self.button_text).split()) or "Submit")
+            self.in_button = False
+        if tag == "form":
+            self.form = None
+        if tag in self.BLOCK:
+            self.out.append("\n")
+
+    def handle_data(self, data):
+        if self.skip:
+            return
+        if self.in_title:
+            self.title += data
+        if self.link_text is not None:
+            self.link_text.append(data)
+            return
+        if self.label is not None:
+            self.label.append(data)
+        if self.textarea is not None:
+            self.textarea.value += data
+            return
+        if self.option is not None:
+            self.option_text.append(data)
+            return
+        if getattr(self, "in_button", False):
+            self.button_text.append(data)
+            return
+        self.out.append(data)
+        if data.strip():
+            self.recent_text = data.strip()
+
+    def _label(self, a: dict) -> str:
+        return a.get("aria-label") or a.get("placeholder") or ""
+
+    def text(self) -> str:
+        raw = "".join(self.out)
+        raw = re.sub(r"[ \t]+", " ", raw)
+        raw = re.sub(r" *\n *", "\n", raw)
+        return re.sub(r"\n{3,}", "\n\n", raw).strip()
+
+
+def describe_form(i: int, f: Form) -> str:
+    lines = [f"[form {i}] {f.method.upper()} {f.action or '(this page)'}"
+             + (f" — button: {', '.join(repr(b) for b in f.buttons)}" if f.buttons else "")]
+    for x in f.fields:
+        if x.kind == "hidden":
+            continue
+        req = " (required)" if x.required else ""
+        label = f" \"{x.label}\"" if x.label else ""
+        if x.kind == "radio":
+            opts = " | ".join(f"{v}={l or v}" + (" [chosen]" if c else "") for v, l, c in x.options)
+            lines.append(f"  - {x.name}: choose one of {opts}{req}")
+        elif x.kind == "select":
+            opts = " | ".join(f"{v}={l}" + (" [selected]" if s else "") for v, l, s in x.options)
+            lines.append(f"  - {x.name}{label}: one of {opts}{req}")
+        elif x.kind == "checkbox":
+            lines.append(f"  - {x.name}{label}: checkbox, {'checked' if x.checked else 'unchecked'} (send \"on\" to check)")
+        else:
+            current = f", currently {x.value!r}" if x.value else ""
+            lines.append(f"  - {x.name}{label}: {x.kind}{current}{req}")
+    return "\n".join(lines)
+
+
+class Browser:
+    """One device's browser: cookies, the current page, its links and forms."""
+
+    MAX_TEXT = 3500
+
+    def __init__(self, server: Server, label: str):
+        self.server, self.label = server, label
+        self.reset()
+
+    def reset(self):
+        self.jar = http.cookiejar.CookieJar()
+        self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.jar))
+        self.url = None
+        self.links: list[str] = []
+        self.forms: list[Form] = []
+
+    def _render(self, status: int, url: str, body: str) -> str:
+        p = PageParser()
+        p.feed(body)
+        self.url = url
+        self.links = [urllib.parse.urljoin(url, h) for h in p.links]
+        self.forms = p.forms
+        text = p.text()
+        if len(text) > self.MAX_TEXT:
+            text = text[: self.MAX_TEXT] + "\n…(page continues; scroll isn't available, but the forms below are complete)"
+        subs = [f"link {i + 1} → {h}" for i, h in enumerate(self.links)
+                if h.startswith("webcal:") or "/feed/" in h or "/calendar/" in h]
+        if subs:
+            text += "\n\n(Subscription addresses: " + "; ".join(subs) + ")"
+        forms = "\n".join(describe_form(i + 1, f) for i, f in enumerate(self.forms))
+        path = urllib.parse.urlsplit(url).path or "/"
+        head = f"[{status}] {path} — {' '.join(p.title.split())}"
+        return f"{head}\n\n{text}" + (f"\n\nForms on this page:\n{forms}" if forms else "")
+
+    def open(self, when: datetime, url: str) -> str:
+        url = url.strip()
+        if url.startswith("/"):
+            url = self.server.base + url
+        if not url.startswith(self.server.base):
+            return "That address isn't party-time; this browser only opens the party-time site."
+        return self._render(*self.server.fetch(self.opener, when, url))
+
+    def click(self, when: datetime, n: int) -> str:
+        if not 1 <= n <= len(self.links):
+            return f"There's no link {n} on this page."
+        return self.open(when, self.links[n - 1])
+
+    def submit(self, when: datetime, n: int, values: dict) -> str:
+        if not 1 <= n <= len(self.forms):
+            return f"There's no form {n} on this page."
+        f = self.forms[n - 1]
+        known = {x.name for x in f.fields}
+        unknown = [k for k in values if k not in known]
+        if unknown:
+            return f"Form {n} has no field(s) {', '.join(unknown)}; its fields are {', '.join(sorted(known))}."
+        data: list[tuple[str, str]] = []
+        for x in f.fields:
+            if x.name in values:
+                v = values[x.name]
+                if x.kind == "checkbox":
+                    if str(v).lower() in ("on", "true", "yes", "1", "checked"):
+                        data.append((x.name, "on"))
+                    continue
+                data.append((x.name, str(v)))
+            elif x.kind == "checkbox":
+                if x.checked:
+                    data.append((x.name, x.value or "on"))
+            elif x.kind == "radio":
+                chosen = [v for v, _, c in x.options if c]
+                if chosen:
+                    data.append((x.name, chosen[0]))
+            elif x.kind == "select":
+                chosen = [v for v, _, s in x.options if s] or [x.options[0][0]] if x.options else []
+                if chosen:
+                    data.append((x.name, chosen[0]))
+            else:
+                data.append((x.name, x.value))
+        missing = [x.name for x in f.fields if x.required and not dict(data).get(x.name)]
+        if missing:
+            return f"Your browser won't submit form {n}: {', '.join(missing)} is required."
+        action = urllib.parse.urljoin(self.url or self.server.base, f.action or (self.url or ""))
+        body = urllib.parse.urlencode(data)
+        if f.method == "get":
+            return self.open(when, action + "?" + body)
+        return self._render(*self.server.fetch(self.opener, when, action, body.encode()))

@@ -1,0 +1,324 @@
+"""One study participant: persona, phone (texts and email), browsers,
+memory, and the tools it acts through on each turn."""
+
+from __future__ import annotations
+
+import json
+import threading
+from dataclasses import dataclass, field
+from datetime import date, datetime, timedelta
+from typing import TYPE_CHECKING
+
+from .personas import ADMIN, Persona, group_description, persona_card
+from .world import Browser
+
+if TYPE_CHECKING:
+    from .study import Study
+
+MAX_STEPS = 10  # tool calls per turn
+RECENT = 18  # journal entries shown in full each turn
+COMPRESS_AT = 45  # journal entries before the oldest get summarized
+
+
+@dataclass
+class Message:
+    kind: str  # "text" | "group" | "email" | "news"
+    sender: str
+    at: datetime
+    body: str
+    subject: str = ""
+
+
+def stamp(t: datetime) -> str:
+    return t.strftime("%a %b %-d, %-I:%M%p").replace("AM", "am").replace("PM", "pm")
+
+
+TOOLS_COMMON = [
+    ("text", "Text one or more of the other eleven (first names, comma-separated), or the whole group chat "
+             "with to=\"group\".",
+     {"to": "string", "message": "string"}),
+    ("read_texts", "Scroll back through your text history with someone (a first name) or the group chat "
+                   "(\"group\").", {"with": "string"}),
+    ("send_email", "Send an email from your personal account. `to` is email addresses or first names, "
+                   "comma-separated.", {"to": "string", "subject": "string", "body": "string"}),
+    ("check_email", "Look through your email inbox (newest first), including older messages you've already "
+                    "seen.", {}),
+    ("open_url", "Open an address in your phone's web browser, e.g. a link someone sent you, or /events for "
+                 "party-time if your browser remembers you.", {"url": "string"}),
+    ("click_link", "Click a numbered link on the page you're looking at.", {"link": "integer"}),
+    ("submit_form", "Fill in and submit a numbered form on the current page. `fields` maps field names to "
+                    "values; fields you leave out keep what's shown.", {"form": "integer", "fields": "object"}),
+    ("subscribe", "Subscribe to a feed (in your RSS reader) or a calendar (in your calendar app) by its "
+                  "address. kind is \"feed\" or \"calendar\".", {"kind": "string", "url": "string"}),
+    ("remind_me", "Set a reminder on your phone: it will nudge you on that date (YYYY-MM-DD) with your note.",
+     {"date": "string", "note": "string"}),
+    ("note_to_self", "Write something down so you remember it later (your memory is otherwise only what "
+                     "you did).", {"note": "string"}),
+    ("go_to_party", "Actually go to a party today: name it the way you know it (title from the app or the "
+                    "text you got).", {"party": "string"}),
+]
+TOOL_ADMIN = ("party_admin", "Run a party-admin command in your terminal (you're the only one with it). "
+                             "`party-admin --help` lists commands.", {"command": "string"})
+TOOL_DEVICE = {"device": "string"}
+
+
+def tool_schema(name: str, desc: str, params: dict, device: bool) -> dict:
+    props = {}
+    for k, t in params.items():
+        if t == "object":
+            props[k] = {"type": "object", "additionalProperties": {"type": "string"}}
+        else:
+            props[k] = {"type": t}
+    if device and name in ("open_url", "click_link", "submit_form"):
+        props["device"] = {"type": "string", "enum": ["phone", "laptop"],
+                           "description": "which browser (default phone)"}
+    return {"type": "function", "function": {
+        "name": name, "description": desc,
+        "parameters": {"type": "object", "properties": props, "required": list(params)}}}
+
+
+class Agent:
+    def __init__(self, p: Persona, study: Study):
+        self.p, self.study = p, study
+        self.browsers = {"phone": Browser(study.server, f"{p.key}-phone")}
+        self.inbox: list[Message] = []
+        self.texts: dict[str, list[Message]] = {}
+        self.emails: list[Message] = []
+        self.journal: list[str] = []
+        self.summary = ""
+        self.reminders: list[tuple[date, str]] = []
+        self.feeds: set[str] = set()
+        self.calendars: set[str] = set()
+        self.seen_feed: set[str] = set()
+        self.seen_calendar: dict[str, str] = {}
+        self.busy = False
+        self.lock = threading.Lock()
+        self.turns = 0
+
+    # ---- delivery ------------------------------------------------------------------
+
+    def deliver(self, m: Message):
+        with self.lock:
+            self.inbox.append(m)
+            if m.kind in ("text", "group"):
+                self.texts.setdefault("group" if m.kind == "group" else m.sender, []).append(m)
+            if m.kind == "email":
+                self.emails.append(m)
+
+    # ---- a turn ----------------------------------------------------------------------
+
+    def tools(self) -> list[dict]:
+        device = "laptop" in self.browsers
+        specs = list(TOOLS_COMMON) + ([TOOL_ADMIN] if self.p.key == ADMIN else [])
+        return [tool_schema(n, d, params, device) for n, d, params in specs]
+
+    def system_prompt(self) -> str:
+        return "\n\n".join([
+            group_description(),
+            persona_card(self.p),
+            "How this works: you'll be nudged whenever something might make you pick up your phone (a text, an "
+            "email, your feed or calendar app, a reminder, life). Each time, do what you would really do right "
+            "then, using the tools, and then stop by replying with a short line about what you did or how you "
+            "feel (no tools). Doing nothing is often realistic. Stay fully in character: be as busy, forgetful, "
+            "impatient, generous or confused as you really are, and say what you really think in texts. Texts "
+            "are short and casual. Nobody is watching you test the app; just live your year.",
+            "party-time basics you already know: each person has a personal link (it signs you in, like a key); "
+            "once you've opened it in a browser, that browser remembers you and you can go straight to /events.",
+        ])
+
+    def turn(self, now: datetime, reasons: list[str]) -> list[dict]:
+        """Runs one turn. Returns the transcript (for the run log)."""
+        self.turns += 1
+        clock = [now]
+        with self.lock:
+            new, self.inbox = self.inbox, []
+        due = [n for d, n in self.reminders if d <= now.date()]
+        self.reminders = [(d, n) for d, n in self.reminders if d > now.date()]
+        prompt = self._situation(now, reasons, new, due)
+        messages = [{"role": "system", "content": self.system_prompt()}, {"role": "user", "content": prompt}]
+        actions: list[str] = []
+        for _ in range(MAX_STEPS):
+            reply = self.study.llm.chat(messages, tools=self.tools(), who=self.p.key)
+            calls = reply.get("tool_calls") or []
+            messages.append({k: v for k, v in reply.items() if k in ("role", "content", "tool_calls")})
+            if not calls:
+                break
+            for c in calls:
+                name = c["function"]["name"]
+                try:
+                    args = json.loads(c["function"].get("arguments") or "{}")
+                except json.JSONDecodeError:
+                    args = {}
+                clock[0] += timedelta(minutes=3)
+                try:
+                    result, summary = self.call(name, args, clock[0])
+                except Exception as e:  # a tool bug mustn't kill the study
+                    result, summary = f"(that didn't work: {e})", f"{name} failed"
+                actions.append(summary)
+                self.study.record("tool", who=self.p.key, at=clock[0], tool=name, args=args,
+                                  result=result[:2000])
+                messages.append({"role": "tool", "tool_call_id": c.get("id", name), "content": result})
+        else:
+            messages.append({"role": "assistant", "content": "(ran out of time and put the phone down)"})
+        thought = (messages[-1].get("content") or "").strip() if messages[-1]["role"] == "assistant" else ""
+        entry = f"{stamp(now)}: " + ("; ".join(actions) if actions else "did nothing")
+        if thought:
+            entry += f". Thought: {thought[:300]}"
+        self.journal.append(entry)
+        if self.p.private_browsing:
+            for b in self.browsers.values():
+                b.reset()
+        if len(self.journal) > COMPRESS_AT:
+            self._compress()
+        return messages
+
+    def _situation(self, now: datetime, reasons: list[str], new: list[Message], due: list[str]) -> str:
+        parts = [f"It's {now.strftime('%A, %B %-d, %Y')}, around {now.strftime('%-I:%M %p').lower()}."]
+        parts.append("Why you're picking up your phone: " + "; ".join(reasons))
+        texts = [m for m in new if m.kind in ("text", "group")]
+        if texts:
+            parts.append("New messages:\n" + "\n".join(
+                f"- {'Group chat, ' if m.kind == 'group' else ''}from {m.sender} ({stamp(m.at)}): {m.body}"
+                for m in texts))
+        mails = [m for m in new if m.kind == "email"]
+        if mails:
+            parts.append("New email:\n" + "\n".join(
+                f"- From {m.sender}: \"{m.subject}\"\n{_indent(m.body[:1500])}" for m in mails))
+        news = [m for m in new if m.kind == "news"]
+        if news:
+            parts.append("Also:\n" + "\n".join(f"- {m.body}" for m in news))
+        if due:
+            parts.append("Your reminders for today:\n" + "\n".join(f"- {n}" for n in due))
+        upcoming = sorted(self.reminders)[:6]
+        if upcoming:
+            parts.append("Reminders you've set: " + "; ".join(f"{d:%b %-d}: {n}" for d, n in upcoming))
+        memory = []
+        if self.summary:
+            memory.append("Earlier this year (your own summary): " + self.summary)
+        if self.journal:
+            memory.append("Recently:\n" + "\n".join(f"- {e}" for e in self.journal[-RECENT:]))
+        if memory:
+            parts.append("What you remember:\n" + "\n\n".join(memory))
+        else:
+            parts.append("This is the start of the study year.")
+        if len(self.browsers) > 1:
+            parts.append("You have two browsers: your phone (default) and your new work laptop.")
+        subs = [f"feed {u}" for u in self.feeds] + [f"calendar {u}" for u in self.calendars]
+        if subs:
+            parts.append("You're subscribed to: " + ", ".join(subs))
+        return "\n\n".join(parts)
+
+    def _compress(self):
+        old, self.journal = self.journal[:-RECENT], self.journal[-RECENT:]
+        prompt = (f"These are {self.p.first}'s diary notes, oldest first. Write a first-person summary "
+                  "(under 250 words) that keeps: people and plans, parties you went to or missed, anything that "
+                  "went wrong or right with party-time and how you felt about it, and any party-time links or "
+                  "addresses you rely on (copy them exactly).\n\n"
+                  + (f"Your earlier summary: {self.summary}\n\n" if self.summary else "")
+                  + "\n".join(old))
+        msg = self.study.llm.chat([{"role": "system", "content": persona_card(self.p)},
+                                   {"role": "user", "content": prompt}], max_tokens=500, who=f"{self.p.key}-memory")
+        self.summary = (msg.get("content") or self.summary).strip()
+
+    # ---- tools ----------------------------------------------------------------------
+
+    def browser(self, args: dict) -> Browser:
+        return self.browsers.get(args.get("device") or "phone", self.browsers["phone"])
+
+    def call(self, name: str, args: dict, at: datetime) -> tuple[str, str]:
+        s = self.study
+        if name == "text":
+            to, body = str(args.get("to", "")), str(args.get("message", "")).strip()
+            if not body:
+                return "Empty text not sent.", "tried to send an empty text"
+            if to.strip().lower() in ("group", "group chat", "the usual suspects", "everyone"):
+                s.group_text(self, body, at)
+                return "Sent to the group chat.", f"group chat: \"{body[:120]}\""
+            names, unknown = s.resolve_people(to)
+            if unknown:
+                return (f"{', '.join(unknown)} isn't one of the twelve in the study, so you can't reach them "
+                        "from here (you can still invite them to parties by email address)."), f"couldn't text {to}"
+            for k in names:
+                s.text(self, k, body, at)
+            return f"Texted {', '.join(s.agents[k].p.first for k in names)}.", \
+                f"texted {', '.join(s.agents[k].p.first for k in names)}: \"{body[:120]}\""
+        if name == "read_texts":
+            who = str(args.get("with", "")).strip().lower()
+            key = "group" if who in ("group", "group chat") else next(
+                (a.p.first for a in s.agents.values() if a.p.first.lower() == who), None)
+            history = self.texts.get(key, []) if key else []
+            if not history:
+                return "No texts there.", f"scrolled texts with {who}"
+            return "\n".join(f"{stamp(m.at)} {m.sender}: {m.body}" for m in history[-25:]), \
+                f"scrolled back through texts with {who}"
+        if name == "send_email":
+            to, subject, body = str(args.get("to", "")), str(args.get("subject", "")), str(args.get("body", ""))
+            sent = s.email(self, to, subject, body, at)
+            return (f"Sent to {', '.join(sent)}." if sent else "None of those addresses worked."), \
+                f"emailed {to}: \"{subject[:80]}\""
+        if name == "check_email":
+            if not self.emails:
+                return "Your inbox is empty.", "checked email (empty)"
+            return "\n\n".join(f"From {m.sender} ({stamp(m.at)}): \"{m.subject}\"\n{_indent(m.body[:1200])}"
+                               for m in reversed(self.emails[-12:])), "checked email"
+        if name == "open_url":
+            url = str(args.get("url", ""))
+            page = self.browser(args).open(at, url)
+            s.app_view(self, page, at)
+            return page, f"opened {_short(url)} → {page.splitlines()[0]}"
+        if name == "click_link":
+            page = self.browser(args).click(at, int(args.get("link", 0)))
+            s.app_view(self, page, at)
+            return page, f"clicked a link → {page.splitlines()[0]}"
+        if name == "submit_form":
+            b = self.browser(args)
+            n = int(args.get("form", 0))
+            action = b.forms[n - 1].action if 1 <= n <= len(b.forms) else "?"
+            fields = args.get("fields") or {}
+            if not isinstance(fields, dict):
+                return "fields must be an object of name: value.", "fumbled a form"
+            page = b.submit(at, n, {str(k): str(v) for k, v in fields.items()})
+            s.app_view(self, page, at, submitted=action, fields=fields)
+            shown = {k: (v if len(str(v)) < 60 else str(v)[:57] + "…") for k, v in fields.items()}
+            return page, f"submitted {action} {shown} → {page.splitlines()[0]}"
+        if name == "subscribe":
+            kind, url = str(args.get("kind", "")).lower(), str(args.get("url", "")).strip()
+            if url.startswith("webcal://"):
+                url = "http://" + url[len("webcal://"):]
+            ok = s.check_subscription(kind, url)
+            if not ok:
+                return f"Your {kind or 'app'} couldn't load that address.", f"failed to subscribe to {kind}"
+            (self.feeds if kind == "feed" else self.calendars).add(url)
+            s.prime_subscription(self, kind, url)
+            return f"Subscribed. Your {'RSS reader' if kind == 'feed' else 'calendar app'} will show updates.", \
+                f"subscribed to the party-time {kind}"
+        if name == "remind_me":
+            try:
+                d = date.fromisoformat(str(args.get("date", "")).strip())
+            except ValueError:
+                return "Reminder date should look like 2027-03-14.", "fumbled a reminder"
+            note = str(args.get("note", ""))
+            self.reminders.append((d, note))
+            s.schedule(self.p.key, datetime(d.year, d.month, d.day, 9, tzinfo=at.tzinfo), f"reminder: {note}")
+            return f"Reminder set for {d:%b %-d}.", f"set a reminder for {d:%b %-d}: {note[:80]}"
+        if name == "note_to_self":
+            note = str(args.get("note", ""))
+            return "Noted.", f"noted: {note[:400]}"
+        if name == "go_to_party":
+            text = s.go_to_party(self, str(args.get("party", "")), at)
+            return text, f"went to \"{args.get('party')}\": {text[:160]}"
+        if name == "party_admin" and self.p.key == ADMIN:
+            cmd = str(args.get("command", ""))
+            out = s.server.cli(at, cmd)
+            s.record("cli", who=self.p.key, at=at, command=cmd, output=out[:3000])
+            s.notice_app_emails()
+            return out[:4000] or "(no output)", f"ran `{cmd[:100]}`"
+        return f"No such tool: {name}", f"tried {name}"
+
+
+def _indent(s: str) -> str:
+    return "\n".join("    " + line for line in s.splitlines())
+
+
+def _short(url: str) -> str:
+    return url.split("127.0.0.1:")[-1].split("/", 1)[-1][:60] if "127.0.0.1" in url else url[:60]
