@@ -35,6 +35,10 @@ from .personas import ADMIN, MONTH_HOSTS, P, PERSONAS, SEASONAL_IDEAS, YEAR, gro
 from .world import Browser, Server
 
 TZ = ZoneInfo("America/Chicago")
+# People glance at their phone every so often and answer what's piled up,
+# less often the busier the day has been. These nudges don't wait.
+GLANCE_GAP = timedelta(minutes=90)
+URGENT = ("you're hosting", "you said ", "life:", "reminder:", "Day one", "a calendar reminder")
 DAY_START, DAY_HOURS = 7, 16  # 7am to 11pm
 OUTDOORS = re.compile(r"yard|backyard|park|garden|lake|beach|orchard|bonfire|porch|patio|picnic|field|cabin", re.I)
 
@@ -171,6 +175,11 @@ class Study:
                         # wake the agent when something's new.
                         (self.poll_feeds if reason == "_poll feed" else self.poll_calendars)(self.agents[key], when)
                         continue
+                    a = self.agents[key]
+                    ready = a.free_at + GLANCE_GAP * (1 + a.turns_today / 3)
+                    if when < ready and not reason.startswith(URGENT) and key not in batch:
+                        self.schedule(key, ready, reason)  # read with whatever else piles up
+                        continue
                     first, reasons = batch.get(key, (when, []))
                     batch[key] = (min(first, when), reasons + [reason])
                 if not batch:
@@ -201,6 +210,8 @@ class Study:
     # ---- daily and hourly world ---------------------------------------------------------
 
     def new_day(self, d: date):
+        for a in self.agents.values():
+            a.turns_today = 0
         if self.day > 0:
             self.resolve_parties(d - timedelta(days=1))
         try:

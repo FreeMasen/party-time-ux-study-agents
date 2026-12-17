@@ -94,6 +94,7 @@ class Agent:
         self.seen_calendar: dict[str, str] = {}
         self.lock = threading.Lock()
         self.turns = 0
+        self.turns_today = 0
         # When this agent's last turn ended (each action takes a few minutes).
         self.free_at = datetime.min.replace(tzinfo=timezone.utc)
 
@@ -134,6 +135,7 @@ class Agent:
     def turn(self, now: datetime, reasons: list[str]) -> list[dict]:
         """Runs one turn. Returns the transcript (for the run log)."""
         self.turns += 1
+        self.turns_today += 1
         clock = [now]
         with self.lock:
             new, self.inbox = self.inbox, []
