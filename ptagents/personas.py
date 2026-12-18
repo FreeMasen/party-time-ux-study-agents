@@ -41,6 +41,8 @@ class Persona:
     text_lag_hours: float = 1.0  # how long before they read a new text
     admin: bool = False
     private_browsing: bool = False  # their browser forgets the site every turn
+    # When they open their feed reader, if they subscribe to one (hours of the day).
+    feed_hours: tuple[int, ...] = (8, 19)
     life: list[LifeEvent] = field(default_factory=list)
 
     @property
@@ -70,7 +72,7 @@ PERSONAS = [
         "Lives with his roommate Sam.",
         "Comfortable. Reads news in an RSS reader and would subscribe to anything that offers a feed.",
         "Checks his RSS reader every morning with coffee. Answers texts fast.",
-        "feed", text_lag_hours=0.3, partner=None,
+        "feed", text_lag_hours=0.3, partner=None, feed_hours=(7, 21),
     ),
     Persona(
         "priya", "Priya Raman", 35, (1, 27), "pharmacist",
@@ -97,7 +99,7 @@ PERSONAS = [
         "partner Gus. Her sister Carmen moves to town in June.",
         "Comfortable. Likes tools that save her time.",
         "Has the RSS feed open on her laptop at work; checks it a few times a day.",
-        "feed", partner="Gus", text_lag_hours=0.5,
+        "feed", partner="Gus", text_lag_hours=0.5, feed_hours=(9, 12, 15, 18),
         life=[LifeEvent(date(YEAR, 6, 1), "news", "Your sister Carmen (carmen@example.test) just moved to town. "
                         "She doesn't know anyone here yet and you want to include her in things.")],
     ),
@@ -124,7 +126,7 @@ PERSONAS = [
         "Expert. Reads URLs before clicking, uses dark mode, likes that the app has no accounts or tracking "
         "but has opinions about link-based logins.",
         "Subscribes to feeds and calendars for everything; checks his feed reader often.",
-        "feed", partner="Mei", text_lag_hours=1.0,
+        "feed", partner="Mei", text_lag_hours=1.0, feed_hours=(8, 10, 12, 14, 16, 18, 20, 22),
         life=[LifeEvent(date(YEAR, 6, 5), "lost phone",
                         "You left your phone in a cab last night. You got it back blank from the company that "
                         "found it... or did you? Either way, it's wiped and nothing is signed in.")],

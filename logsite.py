@@ -131,12 +131,14 @@ class Run:
         elif kind in ("turn_failed",) and r["who"] in self.journal:
             self.journal[r["who"]].append({"at": at, "why": r.get("reasons", []), "steps": [],
                                            "event": "dozed off (the turn failed)"})
-        elif kind in ("attending", "showed_up_wrong_day", "showed_up_cancelled", "went_nowhere"):
+        elif kind in ("attending", "showed_up_wrong_day", "showed_up_cancelled", "went_nowhere",
+                      "went_offapp"):
             what = r.get("event") or r.get("party", "")
             label = {"attending": f"went to {what}",
                      "showed_up_wrong_day": f"showed up for {what} on the wrong day",
                      "showed_up_cancelled": f"showed up for {what}, but it was cancelled",
-                     "went_nowhere": f"went looking for “{what}” and found nothing"}[kind]
+                     "went_nowhere": f"went looking for “{what}” and found nothing",
+                     "went_offapp": f"went to {what}"}[kind]
             self.journal[r["who"]].append({"at": at, "why": [], "steps": [], "event": label, "mark": kind})
         elif kind == "party":
             self.parties.append({"event": r["event"], "date": r["date"], "attended": r["attended"]})

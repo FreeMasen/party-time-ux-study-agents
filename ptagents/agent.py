@@ -55,8 +55,9 @@ TOOLS_COMMON = [
      {"date": "string", "note": "string"}),
     ("note_to_self", "Write something down so you remember it later (your memory is otherwise only what "
                      "you did).", {"note": "string"}),
-    ("go_to_party", "Actually go to a party today: name it the way you know it (title from the app or the "
-                    "text you got).", {"party": "string"}),
+    ("go_to_party", "Actually go to a get-together today, in real life (this is you leaving the house, not "
+                    "something in the app). Name it the way you know it: its party-time title, or what it is and "
+                    "where if it was planned by text.", {"party": "string"}),
 ]
 TOOL_ADMIN = ("party_admin", "Run a party-admin command in your terminal (you're the only one with it). "
                              "`party-admin --help` lists commands.", {"command": "string"})

@@ -42,6 +42,8 @@ TZ = ZoneInfo("America/Chicago")
 GLANCE_GAP = timedelta(minutes=90)
 URGENT = ("you're hosting", "you said ", "life:", "reminder:", "Day one", "a calendar reminder")
 DAY_START, DAY_HOURS = 7, 16  # 7am to 11pm
+CALENDAR_SYNC_HOURS = (7, 10, 13, 16, 19, 22)  # subscribed calendars refresh every few hours
+SURVEY_NOTICE_DAYS = 30  # everyone's told when the survey comes, this long before
 OUTDOORS = re.compile(r"yard|backyard|park|garden|lake|beach|orchard|bonfire|porch|patio|picnic|field|cabin", re.I)
 
 
@@ -246,6 +248,13 @@ class Study:
                         self.agents[h].deliver(Message("news", "life", datetime(d.year, d.month, d.day, 9, tzinfo=TZ), news))
                         self.schedule(h, datetime(d.year, d.month, d.day, 9, tzinfo=TZ), "life: something came up")
                     self.record("complication", event=e["title"], news=news)
+        if self.day == max(0, self.days - SURVEY_NOTICE_DAYS):
+            end = self.start + timedelta(days=self.days - 1)
+            for k in self.agents:
+                self.agents[k].deliver(Message(
+                    "news", "study", datetime(d.year, d.month, d.day, 9, tzinfo=TZ),
+                    f"A note from the study: the end-of-study survey about party-time comes on {end:%A, %B %-d}. "
+                    "It's from the study team, not something the app sends."))
         for k, a in self.agents.items():
             for ev in a.p.life:
                 if ev.when == d:
@@ -256,11 +265,17 @@ class Study:
                     if ev.kind == "new laptop":
                         a.browsers["laptop"] = Browser(self.server, f"{k}-laptop")
                     a.deliver(Message("news", "life", datetime(d.year, d.month, d.day, 9, tzinfo=TZ), ev.told))
+            # A feed reader shows what's new when its owner opens it, so polls
+            # follow their habits. A calendar app syncs subscriptions on its own
+            # every few hours (and pops up today's reminders).
             if a.feeds:
-                self.schedule(k, datetime(d.year, d.month, d.day, 8, self.rng.randint(0, 59), tzinfo=TZ), "_poll feed")
+                for h in a.p.feed_hours:
+                    self.schedule(k, datetime(d.year, d.month, d.day, h, self.rng.randint(0, 59), tzinfo=TZ),
+                                  "_poll feed")
             if a.calendars:
-                self.schedule(k, datetime(d.year, d.month, d.day, 12, self.rng.randint(0, 59), tzinfo=TZ),
-                              "_poll calendar")
+                for h in CALENDAR_SYNC_HOURS:
+                    self.schedule(k, datetime(d.year, d.month, d.day, h, self.rng.randint(0, 59), tzinfo=TZ),
+                                  "_poll calendar")
 
     def nudge_guests(self, e: dict, start: datetime, hosts: list[str]):
         """People who said yes or maybe remember the party on the day. That
@@ -278,13 +293,14 @@ class Study:
     def poll_feeds(self, a: Agent, now: datetime):
         fresh = []
         for url in list(a.feeds):
-            for eid, title, summary in self.feed_entries(url):
+            for eid, title, summary, posted in self.feed_entries(url):
                 if eid not in a.seen_feed:
                     a.seen_feed.add(eid)
-                    fresh.append(f"{title}" + (f": {summary[:300]}" if summary else ""))
+                    when = f" (posted {stamp(posted)})" if posted else ""
+                    fresh.append(f"{title}{when}" + (f": {summary[:300]}" if summary else ""))
         if fresh:
-            a.deliver(Message("news", "feed", now, "Your RSS reader has new party-time items:\n    "
-                              + "\n    ".join(fresh[:8])))
+            a.deliver(Message("news", "feed", now, "You opened your RSS reader; new party-time items since you "
+                              "last looked:\n    " + "\n    ".join(fresh[:8])))
             self.schedule(a.p.key, now, "your RSS reader shows new party-time items")
 
     def poll_calendars(self, a: Agent, now: datetime):
@@ -307,7 +323,7 @@ class Study:
             a.deliver(Message("news", "calendar", now, "Calendar reminder for today: " + "; ".join(today)))
             self.schedule(a.p.key, now, "a calendar reminder popped up")
 
-    def feed_entries(self, url: str) -> list[tuple[str, str, str]]:
+    def feed_entries(self, url: str) -> list[tuple[str, str, str, datetime | None]]:
         try:
             body = urllib.request.urlopen(url, timeout=10).read()
             root = ET.fromstring(body)
@@ -319,7 +335,12 @@ class Study:
             eid = (e.findtext("a:id", "", ns) or "") + (e.findtext("a:updated", "", ns) or "")
             summary = " ".join(re.sub("<[^>]+>", " ", e.findtext("a:summary", "", ns) or
                                       e.findtext("a:content", "", ns) or "").split())
-            out.append((eid, e.findtext("a:title", "", ns) or "", summary))
+            try:
+                posted = datetime.fromisoformat((e.findtext("a:updated", "", ns) or "").replace("Z", "+00:00"))
+                posted = posted.astimezone(TZ)
+            except ValueError:
+                posted = None
+            out.append((eid, e.findtext("a:title", "", ns) or "", summary, posted))
         return out
 
     def calendar_events(self, url: str) -> list[tuple[str, str, str, str]]:
@@ -359,7 +380,7 @@ class Study:
 
     def prime_subscription(self, a: Agent, kind: str, url: str):
         if kind == "feed":
-            a.seen_feed.update(eid for eid, _, _ in self.feed_entries(url))
+            a.seen_feed.update(eid for eid, _, _, _ in self.feed_entries(url))
         else:
             for uid, sig, _, _ in self.calendar_events(url):
                 a.seen_calendar[uid] = sig
@@ -467,16 +488,16 @@ class Study:
             self.events = {e["id"]: e for e in self.server.admin_get("/events")}
         except Exception:
             pass
-        titles = {e["title"].lower(): e for e in self.events.values()}
-        match = difflib.get_close_matches(name.lower(), list(titles), n=1, cutoff=0.4)
-        if not match:
-            words = set(re.findall(r"\w+", name.lower())) - {"the", "a", "party", "s"}
-            scored = sorted(titles, key=lambda t: -len(words & set(re.findall(r"\w+", t))))
-            match = scored[:1] if scored and words & set(re.findall(r"\w+", scored[0])) else []
-        if not match:
-            self.record("went_nowhere", who=a.p.key, at=at, party=name)
-            return "You're not sure where that is; nobody you know is hosting anything by that name."
-        e = titles[match[0]]
+        # Today's parties match loosely; a party on another day only when the
+        # name is unmistakable (going on the wrong day is a real mistake, but
+        # most "misses" were plans made by text that the app never knew about).
+        today = {e["title"].lower(): e for e in self.events.values() if _local(e["starts_at"]).date() == at.date()}
+        other = {e["title"].lower(): e for e in self.events.values() if e["title"].lower() not in today}
+        e = _match(name, today, 0.4, loose=True) or _match(name, other, 0.85)
+        if e is None:
+            self.record("went_offapp", who=a.p.key, at=at, party=name)
+            return (f"You head out to {name}. (It isn't a party-time event, so the app has nothing to say about "
+                    "it; you'll remember who was there.)")
         start = _local(e["starts_at"])
         where = e["location"] or "the host's place"
         if e["cancelled"]:
@@ -507,13 +528,16 @@ class Study:
     def survey(self) -> list[dict]:
         results = []
 
+        end = self.start + timedelta(days=self.days - 1)
+
         def one(a: Agent):
             memory = (f"Your summary of earlier in the year: {a.summary}\n\n" if a.summary else "") + \
                      "Your diary:\n" + "\n".join(f"- {e}" for e in a.journal)
             ask = SURVEY_PROMPT.format(sus="\n".join(f"{i + 1}. {s}" for i, s in enumerate(SUS_ITEMS)),
                                        tasks="\n".join(f"- {k}: {v}" for k, v in TASK_ITEMS.items()))
             messages = [{"role": "system", "content": group_description() + "\n\n" + persona_card(a.p)},
-                        {"role": "user", "content": f"It's December 31. The study year is over.\n\n{memory}\n\n{ask}"}]
+                        {"role": "user", "content": f"It's {end:%A, %B %-d}, the last day of the study.\n\n"
+                                                    f"{memory}\n\n{ask}"}]
             for attempt in range(3):
                 try:
                     # A retry asks for less reasoning, in case thinking used up the reply.
@@ -572,6 +596,16 @@ SUS statements:
 Task statements:
 {tasks}
 """
+
+
+def _match(name: str, titles: dict, cutoff: float, loose: bool = False) -> dict | None:
+    """The event whose title best matches `name`; `loose` also accepts shared words."""
+    match = difflib.get_close_matches(name.lower(), list(titles), n=1, cutoff=cutoff)
+    if not match and loose:
+        words = set(re.findall(r"\w+", name.lower())) - {"the", "a", "party", "s"}
+        scored = sorted(titles, key=lambda t: -len(words & set(re.findall(r"\w+", t))))
+        match = scored[:1] if scored and words & set(re.findall(r"\w+", scored[0])) else []
+    return titles[match[0]] if match else None
 
 
 def _sus(values) -> float | None:

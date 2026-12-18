@@ -31,7 +31,7 @@ TASK_LABELS = {
     "changes": "Heard about changes in time",
 }
 
-ASK = """It's the first week of January. Time to turn the study into the presentation for Maya and the group.
+ASK = """The study is over. Time to turn it into the presentation for Maya and the group.
 
 Below is everything you have: the numbers (already worked out), the app's own analytics, the parties, everyone's \
 survey answers, and your field notes. Write the deck's content. Be a good researcher: findings ranked by how much \

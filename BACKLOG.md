@@ -27,7 +27,7 @@ party-time becomes `apps/party_time.py`, the twelve friends `casts/friends.py`.
 Open question: server-rendered HTML only, or JS apps via Playwright and the
 accessibility tree.
 
-## Harness artifacts found in year-1 (fix before the next long run)
+## Harness artifacts found in year-1 (fixed, being checked by a 60-day run)
 
 - **Feeds are polled once a day (8:xx am), calendars once a day (~noon).**
   Agents reported this as app bugs: "8:45am batches", "the feed ran a day

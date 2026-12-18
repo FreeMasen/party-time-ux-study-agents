@@ -493,7 +493,7 @@ function renderNotebook(keepScroll) {
   for (const e of shown) {
     const p = parts(e.at);
     if (e.event) {
-      html += `<div class="entry"><span class="stamp ${e.mark !== "attending" ? "oops" : ""}">${esc(dayLabel(p))} · ${esc(e.event)}</span></div>`;
+      html += `<div class="entry"><span class="stamp ${["attending", "went_offapp"].includes(e.mark) ? "" : "oops"}">${esc(dayLabel(p))} · ${esc(e.event)}</span></div>`;
       continue;
     }
     html += `<div class="entry"><h3><u>${esc(dayLabel(p))}, ${clock(p).toLowerCase()}</u></h3>`;
