@@ -37,7 +37,8 @@ def free_port() -> int:
 class Server:
     """One party-time server for the whole study."""
 
-    def __init__(self, binary: Path, repo: Path, workdir: Path, app_email: bool):
+    def __init__(self, binary: Path, repo: Path, workdir: Path, app_email: bool,
+                 settings: dict[str, str] | None = None):
         self.binary, self.repo, self.workdir = binary, repo, workdir
         self.db = workdir / "party.duckdb"
         self.token_file = workdir / "admin.token"
@@ -51,6 +52,8 @@ class Server:
                          "PARTY_EMAIL_FROM": "Maya's Parties <parties@example.test>"}
         else:
             self.env["PARTY_EMAIL"] = "off"
+        # Server settings (PARTY_LINK_DAYS=7, ...), as init would write them.
+        self.env |= settings or {}
         # Requests move the server's clock, so they take turns.
         self.lock = threading.RLock()
         self.outbox_lock = threading.Lock()
@@ -323,6 +326,19 @@ class PageParser(HTMLParser):
         return re.sub(r"\n{3,}", "\n\n", raw).strip()
 
 
+def choice_value(x: "Field", given: str) -> str | None:
+    """The value a radio or select sends for `given`, which may be the value
+    or the visible label, in any case. None if it's neither."""
+    for v, _, _ in x.options:
+        if v == given:
+            return v
+    g = given.strip().casefold()
+    for v, label, _ in x.options:
+        if g in (v.casefold(), (label or "").strip().casefold()):
+            return v
+    return None
+
+
 def describe_form(i: int, f: Form) -> str:
     lines = [f"[form {i}] {f.method.upper()} {f.action or '(this page)'}"
              + (f" — button: {', '.join(repr(b) for b in f.buttons)}" if f.buttons else "")]
@@ -404,6 +420,13 @@ class Browser:
         for x in f.fields:
             if x.name in values:
                 v = values[x.name]
+                if x.kind in ("radio", "select") and x.options:
+                    # A person clicks the button labelled "Yes"; they can't send
+                    # the label instead of its value. Agents do, so map it.
+                    v = choice_value(x, str(v))
+                    if v is None:
+                        opts = ", ".join(repr(o[0]) for o in x.options)
+                        return f"Form {n}'s {x.name} has no choice {values[x.name]!r}; choose one of {opts}."
                 if x.kind == "checkbox":
                     if str(v).lower() in ("on", "true", "yes", "1", "checked"):
                         data.append((x.name, "on"))

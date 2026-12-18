@@ -464,8 +464,13 @@ class Study:
             if k:
                 r, at = self.agents[k], self.now()
                 r.deliver(Message("email", str(msg["From"]), at, body, str(msg["Subject"])))
-                self.schedule(k, at + timedelta(days=min(r.p.email_lag_days, self.rng.expovariate(2 / r.p.email_lag_days))),
-                              "an email from party-time")
+                if str(msg["Subject"]).startswith("Sign in to"):
+                    # They just asked for it and are waiting: it's read in
+                    # minutes, not on their usual email schedule.
+                    self.schedule(k, at + timedelta(minutes=self.rng.uniform(1, 6)), "the sign-in email you asked for")
+                else:
+                    self.schedule(k, at + timedelta(days=min(r.p.email_lag_days, self.rng.expovariate(2 / r.p.email_lag_days))),
+                                  "an email from party-time")
 
     def app_view(self, a: Agent, page: str, at: datetime, submitted: str | None = None, fields=None):
         m = re.match(r"\[(\d+)\]", page)
@@ -706,6 +711,8 @@ def main(argv=None):
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--app-email", choices=["on", "off"], default="on",
                     help="party-time sends email (to the agents' inboxes)")
+    ap.add_argument("--server-setting", action="append", default=[], metavar="PARTY_X=VALUE",
+                    help="a server setting, as party-time init writes them to party-time.env (repeatable)")
     ap.add_argument("--stub", action="store_true", help="no LLM: canned behavior, to test the harness")
     ap.add_argument("--list-models", action="store_true")
     args = ap.parse_args(argv)
@@ -731,7 +738,13 @@ def main(argv=None):
         llm = LLM(args.base_url, read_key(args.key_file), args.model, args.temperature, args.concurrency,
                   out / "usage.jsonl", reasoning_effort=args.reasoning_effort)
     (out / "config.json").write_text(json.dumps({k: str(v) for k, v in vars(args).items()}, indent=2))
-    server = Server(binary.resolve(), args.repo.resolve(), out, app_email=args.app_email == "on")
+    settings = {}
+    for kv in args.server_setting:
+        k, sep, v = kv.partition("=")
+        if not sep or not k.startswith("PARTY_"):
+            ap.error(f"--server-setting wants PARTY_NAME=value, not {kv!r}")
+        settings[k] = v
+    server = Server(binary.resolve(), args.repo.resolve(), out, app_email=args.app_email == "on", settings=settings)
     study = Study(args, server, llm, out)
     started = time.time()
     try:
