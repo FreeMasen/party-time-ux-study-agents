@@ -21,6 +21,7 @@ import base64
 import gzip
 import html
 import json
+import re
 import sys
 import threading
 from email.utils import parseaddr
@@ -84,6 +85,22 @@ def action(name: str, args: dict, result: str) -> dict:
     return {"icon": "·", "text": name}
 
 
+def comment(r: dict) -> dict | None:
+    """A comment posted on a party's page: a submitted form with a `content`
+    field that came back as that party's page. None for anything else, and
+    for comments the site refused."""
+    fields = (r.get("args") or {}).get("fields") or {}
+    if not isinstance(fields, dict) or not str(fields.get("content", "")).strip():
+        return None
+    first = (r.get("result") or "").split("\n", 1)[0]
+    m = re.match(r"\[200\] /events/(\d+)\S* — (.*?)(?: · [^·]*)?$", first)
+    if not m:
+        return None
+    private = str(fields.get("private", "")).lower() in ("on", "true", "yes", "1", "checked")
+    return {"at": r.get("at", ""), "who": r.get("who", ""), "event": int(m.group(1)), "title": m.group(2),
+            "body": str(fields["content"]), "private": private}
+
+
 class Run:
     """Everything the site shows, built up as log.jsonl grows."""
 
@@ -95,6 +112,7 @@ class Run:
         self.emails: list[dict] = []
         self.journal: dict[str, list[dict]] = {p.key: [] for p in PERSONAS}
         self.parties: list[dict] = []
+        self.comments: list[dict] = []
         self.latest = ""
         self.counts: dict[str, int] = {}
 
@@ -140,6 +158,10 @@ class Run:
                      "went_nowhere": f"went looking for “{what}” and found nothing",
                      "went_offapp": f"went to {what}"}[kind]
             self.journal[r["who"]].append({"at": at, "why": [], "steps": [], "event": label, "mark": kind})
+        elif kind == "tool" and r.get("tool") == "submit_form":
+            c = comment(r)
+            if c:
+                self.comments.append(c)
         elif kind == "party":
             self.parties.append({"event": r["event"], "date": r["date"], "attended": r["attended"]})
 
@@ -169,7 +191,8 @@ class Run:
                 "people": [{"key": p.key, "name": p.name, "first": p.first, "age": p.age, "job": p.job,
                             "voice": VOICES[p.key], "email": p.email} for p in PERSONAS],
                 "texts": by_time(self.texts), "emails": by_time(self.emails),
-                "journals": {k: by_time(v) for k, v in self.journal.items()}, "parties": self.parties}
+                "journals": {k: by_time(v) for k, v in self.journal.items()}, "parties": self.parties,
+                "comments": by_time(self.comments)}
 
 
 def build(run: Run) -> bytes:

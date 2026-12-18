@@ -206,6 +206,41 @@ main { flex: 1; min-height: 0; display: flex; justify-content: center; align-ite
   .monitor { padding: 16px 16px 48px; }
   .term { font-size: 20px; padding: 16px; }
 }
+
+/* ---------- comments: a browser open on party-time ---------- */
+.browser { width: min(1040px, 100%); height: min(760px, calc(100vh - 150px)); min-height: 420px; margin: 0 auto;
+  display: flex; flex-direction: column; border-radius: 12px; overflow: hidden; background: #fbf8f3; color: #2b2522;
+  box-shadow: 0 24px 60px #0008, 0 0 0 1px #0004; }
+.b-bar { display: flex; align-items: center; gap: 10px; padding: 9px 12px; background: #e7e0d6; border-bottom: 1px solid #d3c9bb; }
+.b-dots { display: flex; gap: 6px; } .b-dots i { width: 11px; height: 11px; border-radius: 50%; background: #d1c6b8; }
+.b-dots i:nth-child(1) { background: #ec6a5e; } .b-dots i:nth-child(2) { background: #f4bf4f; } .b-dots i:nth-child(3) { background: #61c554; }
+.b-url { flex: 1; min-width: 0; padding: 5px 12px; border-radius: 7px; background: #fbf8f3; font: 12.5px var(--ui); color: #6f655b;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.b-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 280px 1fr; }
+.threads { overflow-y: auto; border-right: 1px solid #e4dccf; background: #f4efe7; }
+.threads h2 { margin: 0; padding: 14px 16px 8px; font: 600 11px var(--ui); letter-spacing: .08em; text-transform: uppercase; color: #8a7f72; }
+.thread-btn { display: block; width: 100%; text-align: left; padding: 10px 16px; border-top: 1px solid #e8e0d4; }
+.thread-btn:hover { background: #ece5da; }
+.thread-btn[aria-current="true"] { background: #fff; box-shadow: inset 3px 0 #f0b35a; }
+.thread-btn b { display: block; font: 600 13.5px var(--ui); color: #2b2522; }
+.thread-btn span { display: block; margin-top: 2px; font-size: 12px; color: #8a7f72; }
+.thread-btn .mine { color: #b5762a; }
+.thread { overflow-y: auto; padding: 22px clamp(16px, 4vw, 40px) 40px; min-width: 0; }
+.thread h1 { margin: 0 0 4px; font: 600 22px var(--ui); }
+.thread .sub { margin: 0 0 18px; color: #8a7f72; font-size: 13px; }
+.cmt { padding: 12px 14px; margin-bottom: 10px; border-radius: 10px; background: #fff; border: 1px solid #ebe3d7; }
+.cmt.me { border-color: #f0b35a; box-shadow: 0 0 0 1px #f0b35a55; }
+.cmt.private { background: #fff8e8; border-style: dashed; }
+.cmt-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-bottom: 6px; font-size: 12.5px; color: #8a7f72; }
+.cmt-meta b { color: #2b2522; font-size: 13.5px; }
+.cmt-meta mark { background: #f7e2b5; color: #7a5410; padding: 1px 6px; border-radius: 4px; font-size: 11.5px; }
+.cmt p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; font-size: 14px; }
+.empty { color: #8a7f72; font-size: 14px; }
+@media (max-width: 720px) {
+  .browser { height: auto; min-height: 0; }
+  .b-body { grid-template-columns: 1fr; }
+  .threads { max-height: 220px; border-right: 0; border-bottom: 1px solid #e4dccf; }
+}
 </style>
 </head>
 <body>
@@ -215,6 +250,7 @@ main { flex: 1; min-height: 0; display: flex; justify-content: center; align-ite
     <button role="tab" data-view="phone">📱 Texts</button>
     <button role="tab" data-view="computer">🖥️ Email</button>
     <button role="tab" data-view="notebook">📓 Journal</button>
+    <button role="tab" data-view="board">📝 Comments</button>
   </div>
   <div class="clock">
     <button id="play" title="Play the year forward">▶</button>
@@ -247,6 +283,12 @@ main { flex: 1; min-height: 0; display: flex; justify-content: center; align-ite
       <div class="month-tabs" id="months"></div>
     </div>
   </section>
+  <section class="view" id="v-board">
+    <div class="browser">
+      <div class="b-bar"><span class="b-dots"><i></i><i></i><i></i></span><div class="b-url" id="b-url"></div></div>
+      <div class="b-body"><nav class="threads" id="threads"></nav><article class="thread" id="thread"></article></div>
+    </div>
+  </section>
 </main>
 <script id="run-data" type="application/octet-stream">__RUN_DATA__</script>
 <script>
@@ -255,7 +297,7 @@ const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov
 const TABCOLORS = ["#f6b8b8","#f8cf9f","#f7e59a","#c9e6a6","#a8dccf","#a9cdf0","#c4c1f2","#e0bdf0","#f2bfdc","#d9cdb4","#bcd3da","#f0b9a8"];
 // D: the run, as embedded. S: what's on screen. S.cut is the "current date": nothing after it exists.
 let D = null;
-const S = { who: "maya", view: "phone", conv: null, mail: { box: "in", open: null }, month: null, cut: null };
+const S = { who: "maya", view: "phone", conv: null, mail: { box: "in", open: null }, month: null, party: null, cut: null };
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
@@ -300,17 +342,18 @@ async function load() {
 function readHash() {
   const [route, at] = decodeURIComponent(location.hash.slice(1)).split("@");
   const [v, w, x] = route.split("-");
-  if (["phone", "computer", "notebook"].includes(v)) S.view = v;
+  if (["phone", "computer", "notebook", "board"].includes(v)) S.view = v;
   if (w) S.who = w;
   if (S.view === "phone") S.conv = x || null;
   if (S.view === "computer") { const m = /^(in|out)(\d*)$/.exec(x || "");
     S.mail = m ? { box: m[1], open: m[2] === "" ? null : Number(m[2]) } : { box: "in", open: null }; }
   if (S.view === "notebook") S.month = Number(x) || null;
+  if (S.view === "board") S.party = Number(x) || null;
   S.cut = at && parts(at) ? clamp(local(at)) : S.cut ?? S.end;
 }
 function writeHash() {
   const x = S.view === "phone" ? (S.conv || "") : S.view === "computer" ? S.mail.box + (S.mail.open ?? "")
-          : (S.month || "");
+          : S.view === "board" ? (S.party || "") : (S.month || "");
   history.replaceState(null, "", `#${S.view}-${S.who}` + (x === "" ? "" : `-${x}`) + (S.cut === S.end ? "" : `@${S.cut}`));
 }
 function go(changes, keep = false) { Object.assign(S, changes); writeHash(); render(keep); }
@@ -521,6 +564,34 @@ function renderNotebook(keepScroll) {
   else paper.scrollTop = 0;
 }
 
+// ---------- comments on the parties' pages ----------
+function renderBoard() {
+  const by = new Map();
+  for (const c of upto(D.comments || [])) {
+    if (!by.has(c.event)) by.set(c.event, { id: c.event, title: c.title, list: [] });
+    const t = by.get(c.event); t.title = c.title; t.list.push(c);
+  }
+  const threads = [...by.values()].sort((a, b) => (b.list.at(-1).at > a.list.at(-1).at ? 1 : -1));
+  const open = by.get(S.party) || threads[0];
+  const me = first(S.who);
+  $("#threads").innerHTML = `<h2>Parties with comments · ${threads.length}</h2>` + threads.map(t => {
+    const mine = t.list.filter(c => c.who === S.who).length;
+    return `<button class="thread-btn" data-party="${t.id}" aria-current="${t === open}"><b>${esc(t.title)}</b>` +
+      `<span>${t.list.length} comment${t.list.length === 1 ? "" : "s"} · last ${esc(shortWhen(t.list.at(-1).at))}` +
+      (mine ? ` · <span class="mine">${mine} from ${esc(me)}</span>` : "") + `</span></button>`;
+  }).join("");
+  $("#b-url").textContent = open ? `party-time · /events/${open.id}#comments` : "party-time · /events";
+  if (!open) { $("#thread").innerHTML = `<p class="empty">Nobody has commented on a party yet.</p>`; return; }
+  const people = new Set(open.list.map(c => c.who)).size;
+  $("#thread").innerHTML = `<h1>${esc(open.title)}</h1><p class="sub">${open.list.length} comments from ${people} ` +
+    `${people === 1 ? "person" : "people"}. Private ones were seen only by their writer and the hosts.</p>` +
+    open.list.map(c => { const p = parts(c.at);
+      return `<div class="cmt${c.who === S.who ? " me" : ""}${c.private ? " private" : ""}"><div class="cmt-meta">${avatar(c.who)}` +
+        `<b>${esc(first(c.who))}</b><span>${esc(dayLabel(p))}, ${clock(p)}</span>` +
+        (c.private ? `<mark>Private: only ${esc(first(c.who))} and the hosts</mark>` : "") +
+        `</div><p>${esc(c.body)}</p></div>`; }).join("");
+}
+
 // ---------- glue ----------
 function render(keepScroll = false) {
   if (!D) return;
@@ -529,6 +600,7 @@ function render(keepScroll = false) {
   if (S.view === "phone") renderPhone(keepScroll);
   if (S.view === "computer") renderComputer(keepScroll);
   if (S.view === "notebook") renderNotebook(keepScroll);
+  if (S.view === "board") renderBoard();
 }
 document.addEventListener("click", ev => {
   const b = ev.target.closest("button"); if (!b) return;
@@ -538,6 +610,7 @@ document.addEventListener("click", ev => {
   else if (b.dataset.box) go({ mail: { box: b.dataset.box, open: null } });
   else if ("mail" in b.dataset) go({ mail: { ...S.mail, open: b.dataset.mail === "" ? null : Number(b.dataset.mail) } });
   else if (b.dataset.month) go({ month: Number(b.dataset.month) });
+  else if (b.dataset.party) go({ party: Number(b.dataset.party) });
   else if (b.dataset.step) setCut(fromMs(toMs(S.cut) + Number(b.dataset.step) * 86400000));
   else if (b.id === "latest") setCut(S.end);
   else if (b.id === "play") play(!playing);
