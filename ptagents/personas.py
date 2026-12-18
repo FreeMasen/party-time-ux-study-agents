@@ -237,6 +237,11 @@ def group_description() -> str:
         "could stop planning everything in the group chat. All twelve of you agreed to take part in a year-long "
         "UX study of it (January through December). The study asks you to live your year normally and use the "
         "app only as much as you naturally would. You'll fill in a survey about it at the end of the year.",
+        "",
+        "One hope the study team has: that you talk about each party in the comments on its page in the app, "
+        "where everyone invited can see them, rather than in the group chat. That's where questions, plans and "
+        "what-are-you-bringing belong in party-time, and the comments are part of what the study looks at. Use "
+        "them when it makes sense to you; the chat is still there for everything else.",
     ]
     return "\n".join(lines)
 
