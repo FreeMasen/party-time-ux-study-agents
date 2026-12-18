@@ -72,14 +72,18 @@ class Server:
             self.globals() + ["serve", "--listen", f"127.0.0.1:{self.port}",
                               "--admin-listen", f"127.0.0.1:{self.admin_port}", "--timezone", "America/Chicago"],
             cwd=self.repo, env=self.env, stdout=self.log, stderr=subprocess.STDOUT)
+        # Up once it answers at all (`/` is a 404 or a signed-out page,
+        # depending on the version) and has written its admin token.
         for _ in range(200):
             try:
                 urllib.request.urlopen(self.base + "/", timeout=1)
+                answered = True
             except urllib.error.HTTPError:
-                if self.token_file.exists():
-                    break
+                answered = True
             except Exception:
-                pass
+                answered = False
+            if answered and self.token_file.exists():
+                break
             time.sleep(0.1)
         else:
             raise SystemExit(f"party-time didn't start; see {self.workdir / 'server.log'}")
