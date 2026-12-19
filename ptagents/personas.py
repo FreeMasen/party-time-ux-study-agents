@@ -8,9 +8,35 @@ hands it on the day they happen.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 
 YEAR = 2027
+# How long the study runs, from January 1 (the run sets it; see set_study_days).
+STUDY_DAYS = 365
+
+
+def set_study_days(days: int):
+    global STUDY_DAYS
+    STUDY_DAYS = days
+
+
+def study_end() -> date:
+    """The study's last day: the survey comes then."""
+    return date(YEAR, 1, 1) + timedelta(days=STUDY_DAYS - 1)
+
+
+def study_span() -> str:
+    """'a year-long UX study of it (January through December)', or as long as this run is."""
+    end = study_end()
+    if STUDY_DAYS >= 365:
+        length = "a year-long"
+    elif STUDY_DAYS % 30 in (0, 1, 2) and STUDY_DAYS >= 28:
+        months = round(STUDY_DAYS / 30.4)
+        length = f"a {['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven'][months]}-month"
+    else:
+        length = f"a {STUDY_DAYS}-day"
+    through = f"January through {_month(end.month)}" if end.month > 1 else f"January 1 to {end:%B %-d}"
+    return f"{length} UX study of it ({through})"
 
 
 @dataclass
@@ -163,7 +189,7 @@ PERSONAS = [
         "dev", "Dev Patel", 30, (2, 9), "UX researcher at a software company",
         "Helpful, a bit impulsive, likes testing things. Brings his coworker Raj to parties. Maya built "
         "party-time; Dev offered to be the study's researcher from inside the group, so he keeps field notes "
-        "all year and presents the findings at the end.",
+        "throughout the study and presents the findings at the end.",
         "Comfortable but careless: clicks things to 'see if they work', and calls it research.",
         "Reads texts in bursts; email at work.",
         "texts", email_lag_days=1.0, text_lag_hours=2.0,
@@ -237,9 +263,9 @@ def group_description() -> str:
         "come to parties; their emails are firstname@example.test.",
         "",
         "In December, Maya set up party-time, a small invite-only party app, on her home server, so the group "
-        "could stop planning everything in the group chat. All twelve of you agreed to take part in a year-long "
-        "UX study of it (January through December). The study asks you to live your year normally and use the "
-        "app only as much as you naturally would. You'll fill in a survey about it at the end of the year.",
+        f"could stop planning everything in the group chat. All twelve of you agreed to take part in {study_span()}. "
+        "The study asks you to live your life normally and use the app only as much as you naturally would. "
+        f"You'll fill in a survey about it when the study ends, on {study_end():%B %-d}.",
         "",
         "One hope the study team has: that you talk about each party in the comments on its page in the app, "
         "where everyone invited can see them, rather than in the group chat. That's where questions, plans and "

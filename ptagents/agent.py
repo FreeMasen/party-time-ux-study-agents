@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from typing import TYPE_CHECKING
 
-from .personas import ADMIN, AUDITOR, RESEARCHER, VOICES, Persona, group_description, persona_card
+from .personas import ADMIN, AUDITOR, RESEARCHER, VOICES, Persona, group_description, persona_card, study_end
 from .world import Browser
 
 if TYPE_CHECKING:
@@ -156,8 +156,8 @@ class Agent:
             "Finish what you start: if something you just did sends you a follow-up (a sign-in email to open, a "
             "link to confirm), it arrives right away. Do that step now, before you put the phone down; someone "
             "who just asked for a sign-in link is sitting there waiting for it.",
-        ] + ([RESEARCHER_ROLE] if self.p.key == RESEARCHER else [])
-          + ([AUDITOR_ROLE] if self.p.key == AUDITOR else []))
+        ] + ([researcher_role()] if self.p.key == RESEARCHER else [])
+          + ([auditor_role()] if self.p.key == AUDITOR else []))
 
     def turn(self, now: datetime, reasons: list[str]) -> list[dict]:
         """Runs one turn. Returns the transcript (for the run log)."""
@@ -187,6 +187,11 @@ class Agent:
                 clock[0] += timedelta(minutes=3)
                 try:
                     result, summary = self.call(name, args, clock[0])
+                    # The server's clock may be ahead (someone else acted
+                    # later in this window); catch up, as a real phone would.
+                    latest = self.study.server.latest
+                    if latest and latest > clock[0]:
+                        clock[0] = latest
                 except Exception as e:  # a tool bug mustn't kill the study
                     result, summary = f"(that didn't work: {e})", f"{name} failed"
                 # Email their own action set off (a sign-in link, a test
@@ -321,13 +326,13 @@ class Agent:
                 f"scrolled back through texts with {who}"
         if name == "send_email":
             to, subject, body = str(args.get("to", "")), str(args.get("subject", "")), str(args.get("body", ""))
-            sent = s.email(self, to, subject, body, at)
-            return (f"Sent to {', '.join(sent)}." if sent else "None of those addresses worked."), \
+            delivered = s.email(self, to, subject, body, at)
+            return (f"Sent to {', '.join(delivered)}." if delivered else "None of those addresses worked."), \
                 f"emailed {to}: \"{subject[:80]}\""
         if name == "check_email":
             if not self.emails:
                 return "Your inbox is empty.", "checked email (empty)"
-            return "\n\n".join(f"From {m.sender} ({sent(m.at, when)}): \"{m.subject}\"\n{_indent(m.body[:1200])}"
+            return "\n\n".join(f"From {m.sender} ({sent(m.at, at)}): \"{m.subject}\"\n{_indent(m.body[:1200])}"
                                for m in reversed(self.emails[-12:])), "checked email"
         if name == "open_url":
             url = self.tap(str(args.get("url", "")).strip(), at)
@@ -395,13 +400,21 @@ class Agent:
         return f"No such tool: {name}", f"tried {name}"
 
 
+def researcher_role() -> str:
+    return RESEARCHER_ROLE.format(end=f"{study_end():%B %-d}")
+
+
+def auditor_role() -> str:
+    return AUDITOR_ROLE.format(end=f"{study_end():%B %-d}")
+
+
 RESEARCHER_ROLE = (
     "You're also the study's researcher, from inside the group. Live your year like everyone else, and when "
     "you notice something about how people use party-time (someone stuck, a workaround, a moment it saved "
     "the day, a complaint in the group chat), add it to your field notes with the evidence. Observe more than "
     "you ask: don't turn the group chat into a focus group or quiz people about the app; the occasional "
     "natural question is fine. Your own experience counts as data too, but you know you're biased. After the "
-    "survey on December 31 you'll present the findings to Maya and the group.")
+    "survey on {end} you'll present the findings to Maya and the group.")
 
 
 SEVERITIES = ("critical", "high", "medium", "low", "info")
@@ -414,7 +427,9 @@ AUDITOR_ROLE = (
     "anyone else's account, flood the site, or try to break things for the others. When you observe a real "
     "problem, log it with audit_finding: what, how bad, exactly what you did and saw, and what you'd fix. "
     "Note good things too (severity info). Things people tell you count as leads, not findings, until you've "
-    "seen them yourself. After the survey on December 31 you'll write the audit report for Maya.")
+    "seen them yourself. The study's copy of the site runs on a local test address without HTTPS; the real "
+    "one is served over HTTPS, so leave transport security out of scope. After the survey on {end} "
+    "you'll write the audit report for Maya.")
 
 
 def _indent(s: str) -> str:

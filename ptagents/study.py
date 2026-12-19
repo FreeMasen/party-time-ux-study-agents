@@ -32,7 +32,7 @@ from zoneinfo import ZoneInfo
 
 from .agent import Agent, Message, stamp
 from .llm import DEFAULT_BASE_URL, DEFAULT_KEY_FILE, LLM, LLMError, StubLLM, read_key
-from .personas import (ADMIN, AUDITOR, MONTH_HOSTS, P, PERSONAS, RESEARCHER, SEASONAL_IDEAS, YEAR, group_description,
+from .personas import (ADMIN, AUDITOR, MONTH_HOSTS, set_study_days, P, PERSONAS, RESEARCHER, SEASONAL_IDEAS, YEAR, group_description,
                        persona_card)
 from .audit import audit
 from .present import present
@@ -63,6 +63,7 @@ class Study:
         self.rng = random.Random(args.seed)
         self.start = date(YEAR, 1, 1)
         self.days = args.days
+        set_study_days(args.days)
         self.window = timedelta(minutes=args.window_minutes)
         self.agents = {p.key: Agent(p, self) for p in PERSONAS}
         self.wakes: list = []
@@ -750,7 +751,7 @@ def write_report(out: Path, study: Study, survey: list[dict], usage: dict, wall:
     promoters = sum(1 for n in nps if n >= 9)
     detractors = sum(1 for n in nps if n <= 6)
     lines = [
-        f"# party-time: a year with 12 agents", "",
+        f"# party-time: {study.days} days with 12 agents" if study.days < 365 else "# party-time: a year with 12 agents", "",
         f"Model `{usage.get('model')}`, {study.days} simulated days in {wall / 60:.0f} minutes "
         f"({study.args.window_minutes:g}-minute windows), seed {study.args.seed}.", "",
         "## Numbers", "",

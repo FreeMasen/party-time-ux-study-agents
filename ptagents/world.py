@@ -56,6 +56,8 @@ class Server:
         self.env |= settings or {}
         # Requests move the server's clock, so they take turns.
         self.lock = threading.RLock()
+        # The latest time the server has been set to (see set_clock).
+        self.latest: datetime | None = None
         self.outbox_lock = threading.Lock()
         self.proc: subprocess.Popen | None = None
 
@@ -98,6 +100,16 @@ class Server:
             self.proc.wait(timeout=10)
 
     def set_clock(self, when: datetime):
+        # Agents in a batch run side by side, each on their own clock, so a
+        # later request can carry an earlier time. A real clock never runs
+        # backwards: otherwise Dev, at 9:00, reads Ines's comment from 9:08.
+        with self.lock:
+            if self.latest and when < self.latest:
+                when = self.latest
+            self.latest = when
+            self._post_clock(when)
+
+    def _post_clock(self, when: datetime):
         req = urllib.request.Request(
             self.admin_url + "/clock",
             data=json.dumps({"at": when.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}).encode(),
