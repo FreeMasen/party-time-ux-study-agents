@@ -440,6 +440,9 @@ class Browser:
         self.server, self.label = server, label
         # The device's passkeys: they outlive cookies (reset), not the device.
         self.keychain = Keychain()
+        # The last form this browser POSTed: everything it sent (hidden
+        # fields too) and where it landed, for the log (see agent.py).
+        self.last_post: dict | None = None
         self.reset()
 
     def reset(self):
@@ -588,4 +591,6 @@ class Browser:
         body = urllib.parse.urlencode(data)
         if f.method == "get":
             return self.open(when, action + "?" + body)
-        return self._render(*self.server.fetch(self.opener, when, action, body.encode()))
+        page = self._render(*self.server.fetch(self.opener, when, action, body.encode()))
+        self.last_post = {"action": urllib.parse.urlsplit(action).path, "sent": dict(data), "landed": self.url}
+        return page

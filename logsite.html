@@ -234,6 +234,8 @@ main { flex: 1; min-height: 0; display: flex; justify-content: center; align-ite
 .cmt-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-bottom: 6px; font-size: 12.5px; color: #8a7f72; }
 .cmt-meta b { color: #2b2522; font-size: 13.5px; }
 .cmt-meta mark { background: #f7e2b5; color: #7a5410; padding: 1px 6px; border-radius: 4px; font-size: 11.5px; }
+.cmt.reply { margin-left: clamp(16px, 4vw, 36px); border-left: 3px solid #e6d3b0; }
+.cmt-meta .re { color: #b5762a; }
 .cmt p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; font-size: 14px; }
 .empty { color: #8a7f72; font-size: 14px; }
 @media (max-width: 720px) {
@@ -583,13 +585,22 @@ function renderBoard() {
   $("#b-url").textContent = open ? `party-time · /events/${open.id}#comments` : "party-time · /events";
   if (!open) { $("#thread").innerHTML = `<p class="empty">Nobody has commented on a party yet.</p>`; return; }
   const people = new Set(open.list.map(c => c.who)).size;
+  // Threads as the site shows them: each comment, then its replies. A reply
+  // is as private as its thread, which its starter and the hosts see.
+  const byId = new Map(open.list.filter(c => c.id != null).map(c => [c.id, c]));
+  const rootOf = c => (c.parent != null && byId.get(c.parent)) || null;
+  const replies = new Map();
+  for (const c of open.list) { const r = rootOf(c); if (r) { if (!replies.has(r)) replies.set(r, []); replies.get(r).push(c); } }
+  const nReplies = open.list.filter(rootOf).length;
+  const card = (c, root) => { const p = parts(c.at), priv = root ? root.private : c.private, starter = (root || c).who;
+    return `<div class="cmt${root ? " reply" : ""}${c.who === S.who ? " me" : ""}${priv ? " private" : ""}"><div class="cmt-meta">${avatar(c.who)}` +
+      (root ? `<span class="re">↳</span>` : "") + `<b>${esc(first(c.who))}</b>${root ? " replied" : ""}<span>${esc(dayLabel(p))}, ${clock(p)}</span>` +
+      (priv && !root ? `<mark>Private: only ${esc(first(starter))} and the hosts</mark>` : "") +
+      `</div><p>${esc(c.body)}</p></div>`; };
   $("#thread").innerHTML = `<h1>${esc(open.title)}</h1><p class="sub">${open.list.length} comments from ${people} ` +
-    `${people === 1 ? "person" : "people"}. Private ones were seen only by their writer and the hosts.</p>` +
-    open.list.map(c => { const p = parts(c.at);
-      return `<div class="cmt${c.who === S.who ? " me" : ""}${c.private ? " private" : ""}"><div class="cmt-meta">${avatar(c.who)}` +
-        `<b>${esc(first(c.who))}</b><span>${esc(dayLabel(p))}, ${clock(p)}</span>` +
-        (c.private ? `<mark>Private: only ${esc(first(c.who))} and the hosts</mark>` : "") +
-        `</div><p>${esc(c.body)}</p></div>`; }).join("");
+    `${people === 1 ? "person" : "people"}${nReplies ? `, ${nReplies} of them replies` : ""}. Private threads were seen only ` +
+    `by whoever started them and the hosts.</p>` +
+    open.list.filter(c => !rootOf(c)).map(c => card(c) + (replies.get(c) || []).map(r => card(r, c)).join("")).join("");
 }
 
 // ---------- glue ----------

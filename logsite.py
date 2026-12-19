@@ -100,8 +100,20 @@ def comment(r: dict) -> dict | None:
     if not m:
         return None
     private = str(fields.get("private", "")).lower() in ("on", "true", "yes", "1", "checked")
-    return {"at": r.get("at", ""), "who": r.get("who", ""), "event": int(m.group(1)), "title": m.group(2),
-            "body": str(fields["content"]), "private": private}
+    c = {"at": r.get("at", ""), "who": r.get("who", ""), "event": int(m.group(1)), "title": m.group(2),
+         "body": str(fields["content"]), "private": private}
+    # Newer logs say what the form really sent (the page fills in a reply's
+    # parent) and where it landed (the site goes to #comment-<id>). A reply
+    # is as private as its thread; the page works that out from the parent.
+    posted = r.get("posted") or {}
+    if posted.get("action", "").endswith("/comments"):
+        sent = posted.get("sent") or {}
+        c["private"] = sent.get("private") == "on"
+        if (landed := re.search(r"#comment-(\d+)$", posted.get("landed") or "")):
+            c["id"] = int(landed.group(1))
+        if str(sent.get("parent", "")).isdigit():
+            c["parent"] = int(sent["parent"])
+    return c
 
 
 class Run:

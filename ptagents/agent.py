@@ -187,6 +187,8 @@ class Agent:
                 except json.JSONDecodeError:
                     args = {}
                 clock[0] += timedelta(minutes=3)
+                for b in self.browsers.values():
+                    b.last_post = None
                 try:
                     result, summary = self.call(name, args, clock[0])
                     # The server's clock may be ahead (someone else acted
@@ -205,8 +207,9 @@ class Agent:
                             f"From {m.sender} ({sent(m.at, clock[0])}): \"{m.subject}\"\n{_indent(m.body[:1500])}"
                             for m in arrived)
                 actions.append(summary)
+                posted = next((b.last_post for b in self.browsers.values() if b.last_post), None)
                 self.study.record("tool", who=self.p.key, at=clock[0], tool=name, args=args,
-                                  result=result[:2000])
+                                  result=result[:2000], **({"posted": posted} if posted else {}))
                 messages.append({"role": "tool", "tool_call_id": c.get("id", name), "content": result})
         else:
             messages.append({"role": "assistant", "content": "(ran out of time and put the phone down)"})
