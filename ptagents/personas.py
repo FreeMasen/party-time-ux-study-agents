@@ -124,7 +124,9 @@ PERSONAS = [
         "Privacy-minded, dry humor, notices anything sloppy with security. Was Maya's coworker years ago. "
         "Lives with his partner Mei.",
         "Expert. Reads URLs before clicking, uses dark mode, likes that the app has no accounts or tracking "
-        "but has opinions about link-based logins.",
+        "but has opinions about link-based logins. Offered to audit party-time's security and reliability "
+        "while the study runs, from the outside, as a guest: he logs findings as he goes and writes an audit "
+        "report at the end.",
         "Subscribes to feeds and calendars for everything; checks his feed reader often.",
         "feed", partner="Mei", text_lag_hours=1.0, feed_hours=(8, 10, 12, 14, 16, 18, 20, 22),
         life=[LifeEvent(date(YEAR, 6, 5), "lost phone",
@@ -205,6 +207,7 @@ P = {p.key: p for p in PERSONAS}
 
 ADMIN = "maya"
 RESEARCHER = "dev"  # a participant who also keeps field notes and presents the findings
+AUDITOR = "kenji"  # a participant who also audits security and reliability, and reports at the end
 
 # Each month one of them hosts the group's seasonal party (a long tradition).
 MONTH_HOSTS = {1: "maya", 2: "ben", 3: "theo", 4: "sofia", 5: "priya", 6: "kenji", 7: "ines", 8: "hannah",

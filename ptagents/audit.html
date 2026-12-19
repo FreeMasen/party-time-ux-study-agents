@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>
+:root {
+  --paper: #f7f6f2; --ink: #1d2126; --dim: #5d6670; --rule: #d9d6cc; --card: #ffffff;
+  --crit: #8e1b1b; --high: #c2410c; --med: #b7791f; --low: #2f6f8f; --info: #4b5563;
+  --ok: #2e7d4f; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #15181c; --ink: #e6e3dc; --dim: #9aa3ad; --rule: #2c3137; --card: #1c2025;
+          --crit: #f07171; --high: #f59e5b; --med: #e5c35a; --low: #6cb4d9; --info: #a3aab3; --ok: #6fcf97; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.55 var(--sans); }
+main { max-width: 880px; margin: 0 auto; padding: 40px max(18px, env(safe-area-inset-left)) 80px; }
+.classification { font: 600 11px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--dim);
+  border-top: 3px solid var(--ink); padding-top: 10px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+h1 { font-size: clamp(26px, 5vw, 38px); line-height: 1.15; margin: 22px 0 6px; letter-spacing: -.01em; }
+.sub { color: var(--dim); font-size: 17px; margin: 0 0 22px; }
+.meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1px; background: var(--rule);
+  border: 1px solid var(--rule); margin: 0 0 32px; }
+.meta div { background: var(--card); padding: 10px 14px; }
+.meta b { display: block; font: 600 10.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+.rating { font-weight: 700; text-transform: capitalize; }
+h2 { font: 700 12px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--dim);
+  border-bottom: 1px solid var(--rule); padding-bottom: 6px; margin: 40px 0 14px; }
+.summary li { margin: 4px 0; }
+.counts { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 16px; }
+.count { border: 1px solid var(--rule); background: var(--card); padding: 6px 12px; font: 13px var(--mono); }
+.count b { font-size: 18px; margin-right: 6px; }
+.sev { display: inline-block; font: 700 10.5px var(--mono); letter-spacing: .08em; text-transform: uppercase;
+  padding: 2px 7px; border-radius: 3px; color: #fff; white-space: nowrap; }
+.sev.critical { background: var(--crit); } .sev.high { background: var(--high); } .sev.medium { background: var(--med); }
+.sev.low { background: var(--low); } .sev.info { background: var(--info); }
+@media (prefers-color-scheme: dark) { .sev { color: #15181c; } }
+.table-wrap { overflow-x: auto; border: 1px solid var(--rule); background: var(--card); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font: 600 10.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+tr:last-child td { border-bottom: 0; }
+td.id, .finding .id { font-family: var(--mono); color: var(--dim); white-space: nowrap; }
+td a { color: inherit; }
+.finding { background: var(--card); border: 1px solid var(--rule); border-left: 4px solid var(--info); padding: 16px 18px; margin: 0 0 16px; }
+.finding.critical { border-left-color: var(--crit); } .finding.high { border-left-color: var(--high); }
+.finding.medium { border-left-color: var(--med); } .finding.low { border-left-color: var(--low); }
+.finding h3 { margin: 6px 0 8px; font-size: 18px; line-height: 1.3; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font: 12px var(--mono); color: var(--dim); }
+.tags span.tag { border: 1px solid var(--rule); padding: 1px 7px; border-radius: 3px; }
+.finding dl { display: grid; grid-template-columns: 120px 1fr; gap: 6px 14px; margin: 12px 0 0; }
+.finding dt { font: 600 10.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); padding-top: 3px; }
+.finding dd { margin: 0; min-width: 0; }
+.evidence { margin: 0; padding: 0; list-style: none; }
+.evidence li { border-left: 2px solid var(--rule); padding: 2px 0 2px 10px; margin: 0 0 6px; }
+.evidence q { font-style: italic; }
+.unverified { font: 11px var(--mono); color: var(--high); margin-left: 6px; }
+.positives li::marker { content: "✓  "; color: var(--ok); }
+.closing { margin-top: 40px; font-size: 17px; border-top: 3px solid var(--ink); padding-top: 14px; }
+.foot { margin-top: 18px; color: var(--dim); font: 12px var(--mono); }
+@media (max-width: 560px) { .finding dl { grid-template-columns: 1fr; } .finding dt { padding-top: 8px; } }
+</style>
+</head>
+<body>
+<main id="report"></main>
+<script id="data" type="application/json">__REPORT__</script>
+<script>
+const D = JSON.parse(document.getElementById("data").textContent);
+const R = D.report;
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const SEV = ["critical", "high", "medium", "low", "info"];
+const sev = s => `<span class="sev ${esc(SEV.includes(s) ? s : "info")}">${esc(s || "info")}</span>`;
+const list = xs => (xs || []).map(x => `<li>${esc(x)}</li>`).join("");
+const findings = R.findings || [];
+const counts = SEV.map(s => [s, findings.filter(f => f.severity === s).length]).filter(([, n]) => n);
+const fmt = d => d ? new Date(d + "T12:00:00").toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" }) : "";
+
+document.getElementById("report").innerHTML = `
+  <div class="classification"><span>Security &amp; reliability audit</span><span>For Maya · party-time</span></div>
+  <h1>${esc(R.title)}</h1>
+  <p class="sub">${esc(R.subtitle)}</p>
+  <div class="meta">
+    <div><b>Auditor</b>${esc(D.auditor.name)}, ${esc(D.auditor.job)}</div>
+    <div><b>Period</b>${esc(fmt(D.from))} – ${esc(fmt(D.to))}</div>
+    <div><b>Overall risk</b><span class="rating">${esc(R.overall)}</span></div>
+    <div><b>Findings</b>${findings.length} (${D.numbers.findings_logged} notes logged)</div>
+  </div>
+  <p><b>Why ${esc(R.overall)}:</b> ${esc(R.overall_reason)}</p>
+
+  <h2>Summary</h2>
+  <ul class="summary">${list(R.summary)}</ul>
+
+  <h2>Scope and method</h2>
+  <p>${esc(R.scope)}</p>
+
+  <h2>Findings at a glance</h2>
+  <div class="counts">${counts.map(([s, n]) => `<span class="count"><b>${n}</b>${sev(s)}</span>`).join("")}</div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Finding</th><th>Severity</th><th>Status</th><th>Area</th></tr></thead>
+    <tbody>${findings.map(f => `<tr><td class="id">${esc(f.id)}</td><td><a href="#${esc(f.id)}">${esc(f.title)}</a></td>
+      <td>${sev(f.severity)}</td><td>${esc(f.status)}</td><td>${esc(f.area)}</td></tr>`).join("")}</tbody>
+  </table></div>
+
+  <h2>Findings in detail</h2>
+  ${findings.map(f => `<article class="finding ${esc(f.severity)}" id="${esc(f.id)}">
+    <div class="tags"><span class="id">${esc(f.id)}</span>${sev(f.severity)}<span class="tag">${esc(f.status)}</span><span class="tag">${esc(f.area)}</span><span class="tag">effort: ${esc(f.effort)}</span></div>
+    <h3>${esc(f.title)}</h3>
+    <p>${esc(f.description)}</p>
+    <dl>
+      <dt>Impact</dt><dd>${esc(f.impact)}</dd>
+      <dt>Evidence</dt><dd><ul class="evidence">${(f.evidence || []).map(e => e.quote
+        ? `<li><q>${esc(e.quote)}</q> — ${esc(e.who)}${e.verified ? "" : `<span class="unverified">(couldn't match these words to what anyone wrote)</span>`}</li>`
+        : `<li>${esc(e.observation)}</li>`).join("")}</ul></dd>
+      <dt>Recommendation</dt><dd>${esc(f.recommendation)}</dd>
+    </dl>
+  </article>`).join("")}
+
+  <h2>Done well</h2>
+  <ul class="positives">${list(R.positives)}</ul>
+
+  <h2>Limitations</h2>
+  <ul>${list(R.limitations)}</ul>
+
+  <h2>From the logs</h2>
+  <ul>
+    <li>${D.numbers.page_views} page views, ${D.numbers.error_pages} error pages</li>
+    <li>${D.numbers.app_emails} emails from the app, ${D.numbers.sign_in_emails} of them sign-in links</li>
+    <li>"That link has expired" shown ${D.numbers.expired_link_pages} times; "Sign in to see this page" ${D.numbers.sign_in_first_pages} times; someone else's link opened ${D.numbers.whose_link_pages} times</li>
+  </ul>
+
+  <p class="closing">${esc(R.closing)}</p>
+  <p class="foot">Run ${esc(D.run)} · quotes are checked against what people wrote; observations are the auditor's own.</p>`;
+</script>
+</body>
+</html>

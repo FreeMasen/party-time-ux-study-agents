@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from typing import TYPE_CHECKING
 
-from .personas import ADMIN, RESEARCHER, VOICES, Persona, group_description, persona_card
+from .personas import ADMIN, AUDITOR, RESEARCHER, VOICES, Persona, group_description, persona_card
 from .world import Browser
 
 if TYPE_CHECKING:
@@ -32,6 +32,14 @@ class Message:
 
 def stamp(t: datetime) -> str:
     return t.strftime("%a %b %-d, %-I:%M%p").replace("AM", "am").replace("PM", "pm")
+
+
+def sent(t: datetime, now: datetime) -> str:
+    """When something was sent, and how long ago: emails say "Tomorrow"
+    relative to when they went out, not when they're read."""
+    days = (now.date() - t.date()).days
+    ago = ("today" if days == 0 else "yesterday" if days == 1 else f"{days} days ago") if days >= 0 else "today"
+    return f"sent {stamp(t)}, {ago}"
 
 
 TOOLS_COMMON = [
@@ -65,6 +73,13 @@ TOOL_RESEARCHER = ("field_note", "Add to your research field notes: something yo
                                    "use party-time (a struggle, a workaround, a moment it helped, something they "
                                    "said), and the evidence: who, when, what exactly happened or was said.",
                    {"observation": "string", "evidence": "string"})
+TOOL_AUDITOR = ("audit_finding", "Log a finding for your security and reliability audit of party-time: something "
+                                  "you observed (or strongly suspect) that puts people's privacy, accounts or "
+                                  "data at risk, or makes the app unreliable. Severity is critical, high, medium, "
+                                  "low or info. Evidence is exactly what you did and saw (pages, messages, who, "
+                                  "when); status is confirmed (you saw it happen) or suspected.",
+                {"title": "string", "severity": "string", "status": "string", "observation": "string",
+                 "evidence": "string", "recommendation": "string"})
 TOOL_DEVICE = {"device": "string"}
 
 
@@ -118,7 +133,8 @@ class Agent:
     def tools(self) -> list[dict]:
         device = "laptop" in self.browsers
         specs = list(TOOLS_COMMON) + ([TOOL_ADMIN] if self.p.key == ADMIN else []) + \
-            ([TOOL_RESEARCHER] if self.p.key == RESEARCHER else [])
+            ([TOOL_RESEARCHER] if self.p.key == RESEARCHER else []) + \
+            ([TOOL_AUDITOR] if self.p.key == AUDITOR else [])
         return [tool_schema(n, d, params, device) for n, d, params in specs]
 
     def system_prompt(self) -> str:
@@ -137,7 +153,11 @@ class Agent:
             "once you've opened it in a browser, that browser remembers you and you can go straight to /events.",
             "Parties happen in the real world: you've only been to one if you actually go (the go_to_party tool) "
             "on the day. Deciding to skip it, or forgetting, is fine too.",
-        ] + ([RESEARCHER_ROLE] if self.p.key == RESEARCHER else []))
+            "Finish what you start: if something you just did sends you a follow-up (a sign-in email to open, a "
+            "link to confirm), it arrives right away. Do that step now, before you put the phone down; someone "
+            "who just asked for a sign-in link is sitting there waiting for it.",
+        ] + ([RESEARCHER_ROLE] if self.p.key == RESEARCHER else [])
+          + ([AUDITOR_ROLE] if self.p.key == AUDITOR else []))
 
     def turn(self, now: datetime, reasons: list[str]) -> list[dict]:
         """Runs one turn. Returns the transcript (for the run log)."""
@@ -169,6 +189,14 @@ class Agent:
                     result, summary = self.call(name, args, clock[0])
                 except Exception as e:  # a tool bug mustn't kill the study
                     result, summary = f"(that didn't work: {e})", f"{name} failed"
+                # Email their own action set off (a sign-in link, a test
+                # email) lands while they're still holding the phone.
+                if name in ("submit_form", "party_admin", "click_link", "open_url"):
+                    arrived = self.study.take_own_emails(self, clock[0], waiting="Check your email" in result)
+                    if arrived:
+                        result += "\n\n(Your phone buzzes: new email just arrived.)\n" + "\n\n".join(
+                            f"From {m.sender} ({sent(m.at, clock[0])}): \"{m.subject}\"\n{_indent(m.body[:1500])}"
+                            for m in arrived)
                 actions.append(summary)
                 self.study.record("tool", who=self.p.key, at=clock[0], tool=name, args=args,
                                   result=result[:2000])
@@ -198,8 +226,9 @@ class Agent:
                 for m in texts))
         mails = [m for m in new if m.kind == "email"]
         if mails:
-            parts.append("New email:\n" + "\n".join(
-                f"- From {m.sender}: \"{m.subject}\"\n{_indent(m.body[:1500])}" for m in mails))
+            parts.append("New email (words like \"today\" and \"tomorrow\" in an email mean relative to when it "
+                         "was sent):\n" + "\n".join(
+                f"- From {m.sender} ({sent(m.at, now)}): \"{m.subject}\"\n{_indent(m.body[:1500])}" for m in mails))
         news = [m for m in new if m.kind == "news"]
         if news:
             parts.append("Also:\n" + "\n".join(f"- {m.body}" for m in news))
@@ -298,7 +327,7 @@ class Agent:
         if name == "check_email":
             if not self.emails:
                 return "Your inbox is empty.", "checked email (empty)"
-            return "\n\n".join(f"From {m.sender} ({stamp(m.at)}): \"{m.subject}\"\n{_indent(m.body[:1200])}"
+            return "\n\n".join(f"From {m.sender} ({sent(m.at, when)}): \"{m.subject}\"\n{_indent(m.body[:1200])}"
                                for m in reversed(self.emails[-12:])), "checked email"
         if name == "open_url":
             url = self.tap(str(args.get("url", "")).strip(), at)
@@ -350,6 +379,13 @@ class Agent:
             obs, ev = str(args.get("observation", "")).strip(), str(args.get("evidence", "")).strip()
             s.record("field_note", who=self.p.key, at=at, observation=obs, evidence=ev)
             return "Added to your field notes.", f"field note: {obs[:200]}"
+        if name == "audit_finding" and self.p.key == AUDITOR:
+            f = {k: str(args.get(k, "")).strip() for k in
+                 ("title", "severity", "status", "observation", "evidence", "recommendation")}
+            f["severity"] = f["severity"].lower() if f["severity"].lower() in SEVERITIES else "info"
+            f["status"] = "suspected" if f["status"].lower().startswith("sus") else "confirmed"
+            s.record("audit_finding", who=self.p.key, at=at, **f)
+            return "Logged in your audit notes.", f"audit finding ({f['severity']}): {f['title'][:160]}"
         if name == "party_admin" and self.p.key == ADMIN:
             cmd = str(args.get("command", ""))
             out = s.server.cli(at, cmd)
@@ -366,6 +402,19 @@ RESEARCHER_ROLE = (
     "you ask: don't turn the group chat into a focus group or quiz people about the app; the occasional "
     "natural question is fine. Your own experience counts as data too, but you know you're biased. After the "
     "survey on December 31 you'll present the findings to Maya and the group.")
+
+
+SEVERITIES = ("critical", "high", "medium", "low", "info")
+
+AUDITOR_ROLE = (
+    "You're also auditing party-time's security and reliability, as a favor to Maya, alongside the study. Do "
+    "it the way you would at work, but from where you sit: a guest with a phone, no server access and no "
+    "source code. Test what you can see with your own account (links, sign-in, what a page shows to whom, "
+    "what happens with old or forwarded links, emails, feeds and calendars, how errors behave). Don't attack "
+    "anyone else's account, flood the site, or try to break things for the others. When you observe a real "
+    "problem, log it with audit_finding: what, how bad, exactly what you did and saw, and what you'd fix. "
+    "Note good things too (severity info). Things people tell you count as leads, not findings, until you've "
+    "seen them yourself. After the survey on December 31 you'll write the audit report for Maya.")
 
 
 def _indent(s: str) -> str:

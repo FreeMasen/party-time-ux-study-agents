@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import difflib
+import collections
 import heapq
 import itertools
 import json
@@ -31,8 +32,9 @@ from zoneinfo import ZoneInfo
 
 from .agent import Agent, Message, stamp
 from .llm import DEFAULT_BASE_URL, DEFAULT_KEY_FILE, LLM, LLMError, StubLLM, read_key
-from .personas import (ADMIN, MONTH_HOSTS, P, PERSONAS, RESEARCHER, SEASONAL_IDEAS, YEAR, group_description,
+from .personas import (ADMIN, AUDITOR, MONTH_HOSTS, P, PERSONAS, RESEARCHER, SEASONAL_IDEAS, YEAR, group_description,
                        persona_card)
+from .audit import audit
 from .present import present
 from .world import Browser, Server
 
@@ -46,6 +48,14 @@ CALENDAR_SYNC_HOURS = (7, 10, 13, 16, 19, 22)  # subscribed calendars refresh ev
 SURVEY_NOTICE_DAYS = 30  # everyone's told when the survey comes, this long before
 OUTDOORS = re.compile(r"yard|backyard|park|garden|lake|beach|orchard|bonfire|porch|patio|picnic|field|cabin", re.I)
 
+
+
+def clip(text: str, n: int) -> str:
+    """At most about `n` characters, cut at a word, with "…" if cut."""
+    text = " ".join(text.split())
+    if len(text) <= n:
+        return text
+    return text[:n].rsplit(" ", 1)[0].rstrip(",;:") + "…"
 
 class Study:
     def __init__(self, args, server: Server, llm, out: Path):
@@ -70,6 +80,7 @@ class Study:
         self.stats = {"turns": 0, "texts": 0, "group": 0, "emails": 0, "app_emails": 0, "pages": 0,
                       "errors": 0, "forms": 0, "cli": 0, "turn_failures": 0}
         self.clock = datetime(YEAR, 1, 1, DAY_START, tzinfo=TZ)
+        self.server_tick = self.clock
         self.day = -1
         self.started = time.time()
 
@@ -89,10 +100,59 @@ class Study:
             heapq.heappush(self.wakes, (when, next(self.seq), key, reason))
 
     def record(self, kind: str, **kw):
+        self._count_fact(kind, kw)
         kw = {k: (v.isoformat() if isinstance(v, datetime) else v) for k, v in kw.items()}
         with self.log_lock:
             self.logf.write(json.dumps({"kind": kind, **kw}, ensure_ascii=False) + "\n")
             self.logf.flush()
+
+    def _count_fact(self, kind: str, kw: dict):
+        """Tallies what each person did, for the survey's factual recap (see
+        `recap`): memory summaries drop things (Theo forgot his feed)."""
+        if not hasattr(self, "facts"):
+            self.facts: dict[str, collections.Counter] = collections.defaultdict(collections.Counter)
+            self.first_seen: dict[tuple[str, str], str] = {}
+        who = kw.get("who")
+        if kind == "tool" and who:
+            tool, result = kw.get("tool"), str(kw.get("result") or "")
+            ok = result.startswith("[200]")
+            fields = (kw.get("args") or {}).get("fields") or {}
+            if tool == "submit_form" and ok and isinstance(fields, dict):
+                if "response" in fields:
+                    self.facts[who]["RSVPs sent"] += 1
+                elif "content" in fields:
+                    self.facts[who]["comments posted"] += 1
+                elif "/sign-in" in result[:200] or "Check your email" in result:
+                    self.facts[who]["sign-in emails asked for"] += 1
+            elif tool == "subscribe":
+                what = "feed (RSS/Atom)" if (kw.get("args") or {}).get("kind") == "feed" else "calendar"
+                self.first_seen.setdefault((who, what), str(kw.get("at", ""))[:10])
+            elif tool in ("open_url", "click_link") and ok:
+                self.facts[who]["party-time pages opened"] += 1
+        elif kind == "app_email":
+            k = next((k for k, a in self.agents.items() if a.p.email in str(kw.get("to", ""))), None)
+            if k:
+                subject = str(kw.get("subject", ""))
+                label = ("invitations" if subject.startswith("You're invited") else
+                         "reminders" if subject.startswith(("Today", "Tomorrow")) else
+                         "sign-in emails" if subject.startswith("Sign in") else
+                         "change notices" if subject.startswith(("New ", "Cancelled", "Back on")) else "other")
+                self.facts[k][f"emails from party-time: {label}"] += 1
+        elif kind in ("attending", "went_offapp") and who:
+            self.facts[who]["parties you went to"] += 1
+        elif kind == "feed_news" and who:
+            self.facts[who]["times your feed reader showed new party-time items"] += 1
+        elif kind == "calendar_news" and who:
+            self.facts[who]["times your calendar showed party-time changes"] += 1
+
+    def recap(self, a: Agent) -> str:
+        """What the phone's history says this person did all year."""
+        f = getattr(self, "facts", {}).get(a.p.key, collections.Counter())
+        subs = [f"{what} (since {day})" for (who, what), day in getattr(self, "first_seen", {}).items()
+                if who == a.p.key]
+        lines = [f"- Subscribed to: {', '.join(subs) if subs else 'nothing (no feed or calendar subscription)'}"]
+        lines += [f"- {k}: {v}" for k, v in sorted(f.items())]
+        return "\n".join(lines)
 
     # ---- setup ------------------------------------------------------------------------
 
@@ -169,6 +229,7 @@ class Study:
                     self.clock = max(self.clock, datetime.combine(d, datetime.min.time(), TZ))
                     self.new_day(d)
                     continue
+                self.tick_server_clock(t)
                 self.clock = max(self.clock, t)
                 batch: dict[str, tuple[datetime, list[str]]] = {}
                 while self.wakes and self.wakes[0][0] < self.clock + self.window:
@@ -297,8 +358,9 @@ class Study:
                 if eid not in a.seen_feed:
                     a.seen_feed.add(eid)
                     when = f" (posted {stamp(posted)})" if posted else ""
-                    fresh.append(f"{title}{when}" + (f": {summary[:300]}" if summary else ""))
+                    fresh.append(f"{title}{when}" + (f": {clip(summary, 400)}" if summary else ""))
         if fresh:
+            self.record("feed_news", who=a.p.key, at=now, items=len(fresh))
             a.deliver(Message("news", "feed", now, "You opened your RSS reader; new party-time items since you "
                               "last looked:\n    " + "\n    ".join(fresh[:8])))
             self.schedule(a.p.key, now, "your RSS reader shows new party-time items")
@@ -317,6 +379,7 @@ class Study:
                     self.warned.add((uid, now.date().isoformat()))
                     today.append(f"{summary} at {start}")
         if changes:
+            self.record("calendar_news", who=a.p.key, at=now, items=len(changes))
             a.deliver(Message("news", "calendar", now, "Your calendar app synced party-time: " + "; ".join(changes)))
             self.schedule(a.p.key, now, "your calendar app shows party-time changes")
         if today:
@@ -459,18 +522,48 @@ class Study:
             to = str(msg["To"] or "").lower()
             k = next((k for k, a in self.agents.items() if a.p.email in to), None)
             body = msg.get_content() if not msg.is_multipart() else msg.get_body(("plain",)).get_content()
-            self.record("app_email", to=to, subject=str(msg["Subject"]), body=body)
+            self.record("app_email", to=to, subject=str(msg["Subject"]), body=body, at=self.now())
             self.stats["app_emails"] += 1
             if k:
                 r, at = self.agents[k], self.now()
                 r.deliver(Message("email", str(msg["From"]), at, body, str(msg["Subject"])))
-                if str(msg["Subject"]).startswith("Sign in to"):
-                    # They just asked for it and are waiting: it's read in
-                    # minutes, not on their usual email schedule.
-                    self.schedule(k, at + timedelta(minutes=self.rng.uniform(1, 6)), "the sign-in email you asked for")
-                else:
-                    self.schedule(k, at + timedelta(days=min(r.p.email_lag_days, self.rng.expovariate(2 / r.p.email_lag_days))),
-                                  "an email from party-time")
+                self.schedule(k, at + timedelta(days=min(r.p.email_lag_days, self.rng.expovariate(2 / r.p.email_lag_days))),
+                              "an email from party-time")
+
+    def take_own_emails(self, a: Agent, at: datetime, waiting: bool) -> list[Message]:
+        """Emails to `a` that their own action just set off, delivered in the
+        same turn (shown in the tool result and kept for check_email, not
+        repeated as new next turn). The app sends in the background, so when
+        the page said one is on its way, give it a moment to land."""
+        msgs = []
+        for _ in range(20 if waiting else 1):
+            msgs = self.server.take_outbox(to=a.p.email)
+            if msgs or not waiting:
+                break
+            time.sleep(0.1)
+        out = []
+        for msg in msgs:
+            body = msg.get_content() if not msg.is_multipart() else msg.get_body(("plain",)).get_content()
+            self.record("app_email", to=a.p.email, subject=str(msg["Subject"]), body=body, at=at, in_turn=True)
+            self.stats["app_emails"] += 1
+            m = Message("email", str(msg["From"]), at, body, str(msg["Subject"]))
+            with a.lock:
+                a.emails.append(m)
+            out.append(m)
+        return out
+
+    def tick_server_clock(self, to: datetime):
+        """A real server's clock runs all the time; the simulated one only
+        moves when someone visits. Step it hourly up to `to`, so reminders
+        and batched change emails go out when they would for real."""
+        while self.server_tick + timedelta(hours=1) <= to:
+            self.server_tick += timedelta(hours=1)
+            self.clock = max(self.clock, self.server_tick)
+            try:
+                self.server.set_clock(self.server_tick)
+            except Exception:
+                continue
+            self.notice_app_emails()
 
     def app_view(self, a: Agent, page: str, at: datetime, submitted: str | None = None, fields=None):
         m = re.match(r"\[(\d+)\]", page)
@@ -540,6 +633,8 @@ class Study:
                      "Your diary:\n" + "\n".join(f"- {e}" for e in a.journal)
             ask = SURVEY_PROMPT.format(sus="\n".join(f"{i + 1}. {s}" for i, s in enumerate(SUS_ITEMS)),
                                        tasks="\n".join(f"- {k}: {v}" for k, v in TASK_ITEMS.items()))
+            memory += ("\n\nFacts from your phone's history this year (your memory is fuzzier than this; where they "
+                       "disagree, trust these):\n" + self.recap(a))
             messages = [{"role": "system", "content": group_description() + "\n\n" + persona_card(a.p)},
                         {"role": "user", "content": f"It's {end:%A, %B %-d}, the last day of the study.\n\n"
                                                     f"{memory}\n\n{ask}"}]
@@ -764,5 +859,10 @@ def main(argv=None):
             print(f"==> Presentation: {present(out, llm, responses, stub=args.stub)}", file=sys.stderr)
         except Exception as e:  # the run's data is safe; ./present.py can try again
             print(f"==> No presentation ({e}); try ./present.py {out}", file=sys.stderr)
+        print(f"==> {P[AUDITOR].first} is writing the audit report", file=sys.stderr)
+        try:
+            print(f"==> Audit report: {audit(out, llm, responses, stub=args.stub)}", file=sys.stderr)
+        except Exception as e:  # ./audit.py can try again
+            print(f"==> No audit report ({e}); try ./audit.py {out}", file=sys.stderr)
     finally:
         server.stop()

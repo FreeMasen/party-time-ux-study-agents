@@ -139,13 +139,17 @@ class Server:
             except urllib.error.URLError as e:
                 return 0, url, f"(couldn't connect: {e.reason})"
 
-    def take_outbox(self) -> list[email.message.EmailMessage]:
-        """Emails the app sent since the last call."""
+    def take_outbox(self, to: str | None = None) -> list[email.message.EmailMessage]:
+        """Emails the app sent since the last call; with `to`, only those to
+        that address (the rest stay for the next call)."""
         msgs = []
         with self.outbox_lock:
             if self.outbox.is_dir():
                 for f in sorted(self.outbox.glob("*.eml"), key=lambda p: p.stat().st_mtime):
-                    msgs.append(email.message_from_bytes(f.read_bytes(), policy=email.policy.default))
+                    m = email.message_from_bytes(f.read_bytes(), policy=email.policy.default)
+                    if to is not None and to.lower() not in str(m["To"] or "").lower():
+                        continue
+                    msgs.append(m)
                     f.unlink()
         return msgs
 
@@ -364,7 +368,7 @@ def describe_form(i: int, f: Form) -> str:
 class Browser:
     """One device's browser: cookies, the current page, its links and forms."""
 
-    MAX_TEXT = 3500
+    MAX_TEXT = 6000
 
     def __init__(self, server: Server, label: str):
         self.server, self.label = server, label
@@ -385,7 +389,16 @@ class Browser:
         self.forms = p.forms
         text = p.text()
         if len(text) > self.MAX_TEXT:
-            text = text[: self.MAX_TEXT] + "\n…(page continues; scroll isn't available, but the forms below are complete)"
+            # Keep the top (what the page is) and the bottom (the newest
+            # comments, which come last): skipping the middle is what
+            # scrolling past older ones looks like.
+            head, tail = self.MAX_TEXT * 2 // 5, self.MAX_TEXT * 3 // 5
+            cut = text.find("\n", head)
+            cut = head if cut < 0 or cut > head + 300 else cut
+            start = text.find("\n", len(text) - tail)
+            start = len(text) - tail if start < 0 else start + 1
+            text = (text[:cut] + f"\n\n…(you scroll past {len(text[cut:start]):,} characters: older comments and the "
+                    "like; the top and the bottom of the page are shown)…\n\n" + text[start:])
         subs = [f"link {i + 1} → {h}" for i, h in enumerate(self.links)
                 if h.startswith("webcal:") or "/feed/" in h or "/calendar/" in h]
         if subs:
@@ -410,12 +423,16 @@ class Browser:
 
     def submit(self, when: datetime, n: int, values: dict) -> str:
         if not 1 <= n <= len(self.forms):
-            return f"There's no form {n} on this page."
+            have = (f"it has {len(self.forms)}: forms 1–{len(self.forms)}" if len(self.forms) > 1
+                    else "it has one: form 1" if self.forms else "it has none")
+            return (f"(Nothing was sent: you tried form {n}, but the page you're on, {self.url or 'nothing yet'}, "
+                    f"{have}. Open the page you meant first, then look at its forms.)")
         f = self.forms[n - 1]
         known = {x.name for x in f.fields}
         unknown = [k for k in values if k not in known]
         if unknown:
-            return f"Form {n} has no field(s) {', '.join(unknown)}; its fields are {', '.join(sorted(known))}."
+            return (f"(Nothing was sent: form {n} has no field {', '.join(repr(u) for u in unknown)}. "
+                    f"Here's the form as it is; fill in these fields:)\n{describe_form(n, f)}")
         data: list[tuple[str, str]] = []
         for x in f.fields:
             if x.name in values:

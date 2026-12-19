@@ -80,6 +80,9 @@ def action(name: str, args: dict, result: str) -> dict:
         return {"icon": "🎉", "text": f"headed out to {a.get('party', 'a party')}", "quote": result[:200]}
     if name == "field_note":
         return {"icon": "🔬", "note": f"{a.get('observation', '')} ({a.get('evidence', '')})"}
+    if name == "audit_finding":
+        return {"icon": "🛡️", "note": f"[{a.get('severity', '')}] {a.get('title', '')}: {a.get('observation', '')} "
+                                      f"({a.get('evidence', '')})"}
     if name == "party_admin":
         return {"icon": "⌨️", "text": "ran", "code": str(a.get("command", ""))}
     return {"icon": "·", "text": name}
