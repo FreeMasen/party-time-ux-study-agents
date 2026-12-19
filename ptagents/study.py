@@ -322,6 +322,7 @@ class Study:
                 if ev.when == d:
                     if ev.kind in ("new phone", "lost phone"):
                         a.browsers["phone"].reset()
+                        a.browsers["phone"].keychain.clear()
                         if ev.kind == "new phone":
                             a.texts.clear()
                     if ev.kind == "new laptop":

@@ -27,6 +27,8 @@ from datetime import datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
 
+from .passkeys import Keychain, PasskeyError
+
 
 def free_port() -> int:
     with socket.socket() as s:
@@ -136,6 +138,24 @@ class Server:
         text = (out.stdout + out.stderr).strip()
         return text if out.returncode == 0 else f"(exit {out.returncode})\n{text}"
 
+    def fetch_json(self, opener, when: datetime, path: str, body: dict) -> tuple[int, dict]:
+        """A page script's fetch(): POST JSON, get JSON back (status, body)."""
+        with self.lock:
+            self.set_clock(when)
+            req = urllib.request.Request(self.base + path, data=json.dumps(body).encode(), method="POST",
+                                         headers={"Content-Type": "application/json"})
+            try:
+                resp = opener.open(req, timeout=20)
+                status, raw = resp.status, resp.read()
+            except urllib.error.HTTPError as e:
+                status, raw = e.code, e.read()
+            except urllib.error.URLError as e:
+                return 0, {"error": f"couldn't connect: {e.reason}"}
+        try:
+            return status, json.loads(raw or b"{}")
+        except json.JSONDecodeError:
+            return status, {"error": raw.decode("utf-8", "replace")[:200]}
+
     def fetch(self, opener, when: datetime, url: str, data: bytes | None = None) -> tuple[int, str, str]:
         """GET or POST as one browser; returns (status, final url, body)."""
         with self.lock:
@@ -185,6 +205,9 @@ class Form:
     method: str
     fields: list[Field] = field(default_factory=list)
     buttons: list[str] = field(default_factory=list)
+    # "register" or "login": the page's script runs a passkey ceremony
+    # instead of submitting it (see passkeys.py).
+    passkey: str = ""
 
 
 class PageParser(HTMLParser):
@@ -211,9 +234,20 @@ class PageParser(HTMLParser):
         self.option: tuple[str, bool] | None = None
         self.radio_labels: list[tuple[Field, str]] = []
         self.pending_radio: tuple[Field, str] | None = None
+        # An element with the `hidden` attribute, which browsers don't show:
+        # its tag, and how deep in same-named tags we are inside it.
+        self.hidden: tuple[str, int] | None = None
+
+    VOID = {"input", "br", "img", "meta", "link", "hr", "source", "area", "col", "embed", "wbr", "track"}
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
+        if self.hidden and tag == self.hidden[0] and tag not in self.VOID:
+            self.hidden = (tag, self.hidden[1] + 1)
+        elif not self.hidden and "hidden" in a and tag not in self.VOID:
+            self.hidden = (tag, 1)
+            self.skip += 1
+            return
         if tag in ("script", "style", "noscript", "template"):
             self.skip += 1
         if self.skip:
@@ -232,7 +266,8 @@ class PageParser(HTMLParser):
         if tag == "label":
             self.label = []
         if tag == "form":
-            self.form = Form(action=a.get("action", ""), method=(a.get("method") or "get").lower())
+            self.form = Form(action=a.get("action", ""), method=(a.get("method") or "get").lower(),
+                             passkey=a.get("data-passkey", ""))
             self.forms.append(self.form)
             self.out.append(f"\n[form {len(self.forms)}]\n")
         if tag == "input":
@@ -267,6 +302,12 @@ class PageParser(HTMLParser):
             self.in_button = True
 
     def handle_endtag(self, tag):
+        if self.hidden and tag == self.hidden[0]:
+            depth = self.hidden[1] - 1
+            self.hidden = (tag, depth) if depth else None
+            if not depth:
+                self.skip = max(0, self.skip - 1)
+                return
         if tag in ("script", "style", "noscript", "template"):
             self.skip = max(0, self.skip - 1)
             return
@@ -358,6 +399,10 @@ def choice_value(x: "Field", given: str) -> str | None:
 def describe_form(i: int, f: Form) -> str:
     lines = [f"[form {i}] {f.method.upper()} {f.action or '(this page)'}"
              + (f" — button: {', '.join(repr(b) for b in f.buttons)}" if f.buttons else "")]
+    if f.passkey:
+        lines[0] = (f"[form {i}] passkey — button: {', '.join(repr(b) for b in f.buttons)} (your phone asks for "
+                    "Face ID or your passcode, then " + ("saves a passkey for this site)" if f.passkey == "register"
+                                                          else "uses your saved passkey for this site)"))
     for x in f.fields:
         if x.kind == "hidden":
             continue
@@ -384,6 +429,8 @@ class Browser:
 
     def __init__(self, server: Server, label: str):
         self.server, self.label = server, label
+        # The device's passkeys: they outlive cookies (reset), not the device.
+        self.keychain = Keychain()
         self.reset()
 
     def reset(self):
@@ -428,6 +475,39 @@ class Browser:
             return "That address isn't party-time; this browser only opens the party-time site."
         return self._render(*self.server.fetch(self.opener, when, url))
 
+    def _passkey(self, when: datetime, f: Form) -> str:
+        """What public/js/passkeys.js and the phone do for a passkey form."""
+        origin = self.server.base
+        here = self.url or self.server.base + "/"
+        if f.passkey == "register":
+            status, start = self.server.fetch_json(self.opener, when, "/passkeys/register/start", {})
+            if status != 200:
+                return f"(The page says: {start.get('error', 'something went wrong')})"
+            try:
+                body = self.keychain.create(start["publicKey"], origin)
+            except PasskeyError as e:
+                return f"({e} Nothing was saved.)"
+            body |= {"challengeId": start["challengeId"], "name": self.label.rsplit("-", 1)[-1].title()}
+            status, done = self.server.fetch_json(self.opener, when, "/passkeys/register/finish", body)
+            if status != 200:
+                return f"(Your phone saved a passkey, but the page says: {done.get('error', 'something went wrong')})"
+            return ("(Your phone asks to save a passkey for this site; you confirm with Face ID, and it's saved in "
+                    "your phone's passwords.)\n\n" + self.open(when, done["redirect"]))
+        status, start = self.server.fetch_json(self.opener, when, "/passkeys/login/start", {})
+        if status != 200:
+            return f"(The page says: {start.get('error', 'something went wrong')})"
+        try:
+            body = self.keychain.get(start["publicKey"], origin)
+        except PasskeyError as e:
+            return f"({e} Nothing was sent; you're still on {urllib.parse.urlsplit(here).path}.)"
+        nxt = next((x.value for x in f.fields if x.name == "next"), "")
+        body |= {"challengeId": start["challengeId"], "next": nxt}
+        status, done = self.server.fetch_json(self.opener, when, "/passkeys/login/finish", body)
+        if status != 200:
+            return f"(Face ID worked, but the page says: {done.get('error', 'something went wrong')})"
+        return ("(Your phone asks to use your passkey for this site; Face ID, and you're signed in.)\n\n"
+                + self.open(when, done["redirect"]))
+
     def click(self, when: datetime, n: int) -> str:
         if not 1 <= n <= len(self.links):
             return f"There's no link {n} on this page."
@@ -440,6 +520,8 @@ class Browser:
             return (f"(Nothing was sent: you tried form {n}, but the page you're on, {self.url or 'nothing yet'}, "
                     f"{have}. Open the page you meant first, then look at its forms.)")
         f = self.forms[n - 1]
+        if f.passkey:
+            return self._passkey(when, f)
         known = {x.name for x in f.fields}
         unknown = [k for k in values if k not in known]
         if unknown:
