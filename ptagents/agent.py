@@ -55,10 +55,12 @@ TOOLS_COMMON = [
     ("open_url", "Open an address in your phone's web browser, e.g. a link someone sent you, or /events for "
                  "party-time if your browser remembers you.", {"url": "string"}),
     ("click_link", "Click a numbered link on the page you're looking at.", {"link": "integer"}),
-    ("submit_form", "Fill in and submit a numbered form on the current page. `fields` maps field names to "
+    ("submit_form", "Fill in and submit a form on the current page. `form` is its number or its address as the page "
+                    "shows it (e.g. \"/events/3/comments\"; the address stays put when the page changes). "
+                    "`fields` maps field names to "
                     "values; fields you leave out keep what's shown. Forms are numbered in page order as last shown, so "
                     "check the numbers on the page you're on: they change when the page does.",
-     {"form": "integer", "fields": "object"}),
+     {"form": "string", "fields": "object"}),
     ("subscribe", "Subscribe to a feed (in your RSS reader) or a calendar (in your calendar app) by its "
                   "address. kind is \"feed\" or \"calendar\".", {"kind": "string", "url": "string"}),
     ("remind_me", "Set a reminder on your phone: it will nudge you on that date (YYYY-MM-DD) with your note.",
@@ -204,7 +206,7 @@ class Agent:
                     arrived = self.study.take_own_emails(self, clock[0], waiting="Check your email" in result)
                     if arrived:
                         result += "\n\n(Your phone buzzes: new email just arrived.)\n" + "\n\n".join(
-                            f"From {m.sender} ({sent(m.at, clock[0])}): \"{m.subject}\"\n{_indent(m.body[:1500])}"
+                            f"From {m.sender} ({sent(m.at, clock[0])}): \"{m.subject}\"\n{_indent(m.body)}"
                             for m in arrived)
                 actions.append(summary)
                 posted = next((b.last_post for b in self.browsers.values() if b.last_post), None)
@@ -238,7 +240,7 @@ class Agent:
         if mails:
             parts.append("New email (words like \"today\" and \"tomorrow\" in an email mean relative to when it "
                          "was sent):\n" + "\n".join(
-                f"- From {m.sender} ({sent(m.at, now)}): \"{m.subject}\"\n{_indent(m.body[:1500])}" for m in mails))
+                f"- From {m.sender} ({sent(m.at, now)}): \"{m.subject}\"\n{_indent(m.body)}" for m in mails))
         news = [m for m in new if m.kind == "news"]
         if news:
             parts.append("Also:\n" + "\n".join(f"- {m.body}" for m in news))
@@ -337,7 +339,7 @@ class Agent:
         if name == "check_email":
             if not self.emails:
                 return "Your inbox is empty.", "checked email (empty)"
-            return "\n\n".join(f"From {m.sender} ({sent(m.at, at)}): \"{m.subject}\"\n{_indent(m.body[:1200])}"
+            return "\n\n".join(f"From {m.sender} ({sent(m.at, at)}): \"{m.subject}\"\n{_indent(m.body)}"
                                for m in reversed(self.emails[-12:])), "checked email"
         if name == "open_url":
             url = self.tap(str(args.get("url", "")).strip(), at)
@@ -350,7 +352,7 @@ class Agent:
             return page, f"clicked a link → {page.splitlines()[0]}"
         if name == "submit_form":
             b = self.browser(args)
-            n = int(args.get("form", 0))
+            n = b.find_form(args.get("form", 0))
             action = b.forms[n - 1].action if 1 <= n <= len(b.forms) else "?"
             fields = args.get("fields") or {}
             if not isinstance(fields, dict):

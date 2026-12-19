@@ -525,6 +525,19 @@ class Browser:
             return f"There's no link {n} on this page."
         return self.open(when, self.links[n - 1])
 
+    def find_form(self, ref) -> int:
+        """A form's number from what an agent called it: its number, or its
+        address (action), which doesn't move when the page changes. 0: none."""
+        ref = str(ref).strip()
+        if ref.isdigit():
+            return int(ref)
+        path = urllib.parse.urlsplit(ref).path.rstrip("/")
+        for i, f in enumerate(self.forms, 1):
+            action = urllib.parse.urlsplit(urllib.parse.urljoin(self.url or self.server.base, f.action or "")).path
+            if path and action.rstrip("/") == path:
+                return i
+        return 0
+
     def submit(self, when: datetime, n: int, values: dict) -> str:
         if not 1 <= n <= len(self.forms):
             have = (f"it has {len(self.forms)}: forms 1–{len(self.forms)}" if len(self.forms) > 1

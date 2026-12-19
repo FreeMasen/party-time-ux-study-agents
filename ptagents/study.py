@@ -360,11 +360,11 @@ class Study:
                 if eid not in a.seen_feed:
                     a.seen_feed.add(eid)
                     when = f" (posted {stamp(posted)})" if posted else ""
-                    fresh.append(f"{title}{when}" + (f": {clip(summary, 400)}" if summary else ""))
+                    fresh.append(f"{title}{when}" + (f": {summary}" if summary else ""))
         if fresh:
             self.record("feed_news", who=a.p.key, at=now, items=len(fresh))
             a.deliver(Message("news", "feed", now, "You opened your RSS reader; new party-time items since you "
-                              "last looked:\n    " + "\n    ".join(fresh[:8])))
+                              "last looked:\n    " + "\n    ".join(fresh)))
             self.schedule(a.p.key, now, "your RSS reader shows new party-time items")
 
     def poll_calendars(self, a: Agent, now: datetime):
