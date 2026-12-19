@@ -56,7 +56,9 @@ TOOLS_COMMON = [
                  "party-time if your browser remembers you.", {"url": "string"}),
     ("click_link", "Click a numbered link on the page you're looking at.", {"link": "integer"}),
     ("submit_form", "Fill in and submit a numbered form on the current page. `fields` maps field names to "
-                    "values; fields you leave out keep what's shown.", {"form": "integer", "fields": "object"}),
+                    "values; fields you leave out keep what's shown. Forms are numbered in page order as last shown, so "
+                    "check the numbers on the page you're on: they change when the page does.",
+     {"form": "integer", "fields": "object"}),
     ("subscribe", "Subscribe to a feed (in your RSS reader) or a calendar (in your calendar app) by its "
                   "address. kind is \"feed\" or \"calendar\".", {"kind": "string", "url": "string"}),
     ("remind_me", "Set a reminder on your phone: it will nudge you on that date (YYYY-MM-DD) with your note.",

@@ -30,6 +30,13 @@ from pathlib import Path
 from .passkeys import Keychain, PasskeyError
 
 
+def _int(v) -> int:
+    try:
+        return int(v or 0)
+    except ValueError:
+        return 0
+
+
 def free_port() -> int:
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
@@ -197,6 +204,7 @@ class Field:
     required: bool = False
     checked: bool = False
     options: list[tuple[str, str, bool]] = field(default_factory=list)  # (value, label, selected)
+    maxlength: int = 0  # 0: no limit
 
 
 @dataclass
@@ -277,7 +285,7 @@ class PageParser(HTMLParser):
                     self.form.buttons.append(a.get("value") or "Submit")
                 return
             f = Field(a.get("name", ""), kind, label=self._label(a), value=a.get("value", ""),
-                      required="required" in a, checked="checked" in a)
+                      required="required" in a, checked="checked" in a, maxlength=_int(a.get("maxlength")))
             if "readonly" in a and kind == "text":
                 self.out.append(f" {a.get('aria-label') or 'value'}: {f.value} ")
             if self.form is not None and f.name:
@@ -291,7 +299,8 @@ class PageParser(HTMLParser):
                 else:
                     self.form.fields.append(f)
         if tag == "textarea":
-            self.textarea = Field(a.get("name", ""), "textarea", label=self._label(a), required="required" in a)
+            self.textarea = Field(a.get("name", ""), "textarea", label=self._label(a), required="required" in a,
+                                  maxlength=_int(a.get("maxlength")))
         if tag == "select":
             self.select = Field(a.get("name", ""), "select", label=self._label(a), required="required" in a)
         if tag == "option" and self.select is not None:
@@ -525,8 +534,24 @@ class Browser:
         known = {x.name for x in f.fields}
         unknown = [k for k in values if k not in known]
         if unknown:
-            return (f"(Nothing was sent: form {n} has no field {', '.join(repr(u) for u in unknown)}. "
-                    f"Here's the form as it is; fill in these fields:)\n{describe_form(n, f)}")
+            # Form numbers follow the page, so they shift when it changes (a
+            # new bring-list item brings its own buttons). Point at the form
+            # that has these fields, as a person would just see it.
+            fits = [i for i, g in enumerate(self.forms, 1)
+                    if i != n and set(values) <= {x.name for x in g.fields}]
+            hint = ""
+            if fits:
+                g = self.forms[fits[0] - 1]
+                hint = (f" The form with those fields is form {fits[0]}"
+                        + (f" (button {g.buttons[0]!r})" if g.buttons else "")
+                        + ": form numbers follow the page, and change when it does.")
+            return (f"(Nothing was sent: form {n} has no field {', '.join(repr(u) for u in unknown)}.{hint} "
+                    f"Here's form {n} as it is:)\n{describe_form(n, f)}")
+        for x in f.fields:
+            v = values.get(x.name)
+            if x.maxlength and isinstance(v, str) and len(v) > x.maxlength:
+                return (f"(Nothing was sent: your browser stops you typing past {x.maxlength} characters in "
+                        f"{x.name!r}, and you have {len(v)}. Shorten it and try again.)")
         data: list[tuple[str, str]] = []
         for x in f.fields:
             if x.name in values:
