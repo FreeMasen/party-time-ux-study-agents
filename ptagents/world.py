@@ -358,7 +358,7 @@ def describe_form(i: int, f: Form) -> str:
             opts = " | ".join(f"{v}={l}" + (" [selected]" if s else "") for v, l, s in x.options)
             lines.append(f"  - {x.name}{label}: one of {opts}{req}")
         elif x.kind == "checkbox":
-            lines.append(f"  - {x.name}{label}: checkbox, {'checked' if x.checked else 'unchecked'} (send \"on\" to check)")
+            lines.append(f"  - {x.name}{label}: checkbox, {'checked' if x.checked else 'unchecked'} (send \"on\" to check, \"off\" to uncheck)")
         else:
             current = f", currently {x.value!r}" if x.value else ""
             lines.append(f"  - {x.name}{label}: {x.kind}{current}{req}")
