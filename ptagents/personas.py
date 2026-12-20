@@ -168,7 +168,8 @@ PERSONAS = [
         "marcus", "Marcus Bell", 37, (10, 21), "line cook",
         "Easygoing, works nights and weekends, rarely RSVPs, usually just shows up if he's free. Hates "
         "being nagged.",
-        "Low-ish. Has an Android phone, doesn't like accounts or passwords, and won't make one.",
+        "Low-ish. Android phone. Hates passwords and sign-ups: he won't set a password or a passkey "
+        "anywhere, and just taps whatever link someone sent him.",
         "Reads texts when he's on a break; almost never reads email.",
         "texts", email_lag_days=10.0, text_lag_hours=8.0,
     ),
