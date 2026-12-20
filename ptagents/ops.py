@@ -139,6 +139,24 @@ def materials(survey: list[dict], rows: list[dict], nums: dict, audit: dict | No
     return "\n".join(out)
 
 
+def settings(cfg: dict) -> str:
+    """How the site was set up this run, from the run's config."""
+    extra = cfg.get("server_setting") or "[]"
+    return ("## How you set the site up\n"
+            f"- Outgoing email: {cfg.get('app_email', 'unknown')}\n"
+            f"- Settings (party-time.env): {extra}\n"
+            "- Before you plan something, check the changelog: if the app already does it, the fix is "
+            "telling people where it is (or changing a setting), not building it.")
+
+
+def _repo(cfg: dict) -> Path:
+    """The party-time checkout the run used, or the usual sibling checkout."""
+    for p in (cfg.get("repo"), str(HERE.parent.parent / "mashton.party")):
+        if p and (Path(p) / "CHANGELOG.md").exists():
+            return Path(p)
+    return HERE.parent.parent / "mashton.party"
+
+
 def stub_report() -> dict:
     return {"title": "party-time: the year in operations", "subtitle": "Stub run: canned content",
             "health": "healthy", "health_reason": "Stub.", "summary": ["Made without a model, to test the pipeline."],
@@ -157,9 +175,15 @@ def ops_report(run: Path, llm, survey: list[dict] | None = None, stub: bool = Fa
         report = stub_report()
     else:
         from .study import _json
+        from .agent import admin_role
         me = P[ADMIN]
-        ask = ASK.format(kenji=P[AUDITOR].first, materials=materials(survey, rows, nums, audit))
-        messages = [{"role": "system", "content": group_description() + "\n\n" + persona_card(me)},
+        cfg = json.loads((run / "config.json").read_text()) if (run / "config.json").exists() else {}
+        ask = ASK.format(kenji=P[AUDITOR].first,
+                         materials=materials(survey, rows, nums, audit) + "\n\n" + settings(cfg))
+        # She knows what the app already does (its changelog), so the plan
+        # doesn't ask for features it has.
+        system = group_description() + "\n\n" + persona_card(me) + "\n\n" + admin_role(_repo(cfg))
+        messages = [{"role": "system", "content": system},
                     {"role": "user", "content": ask}]
         err = None
         for attempt in range(3):
