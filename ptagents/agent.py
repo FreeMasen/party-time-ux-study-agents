@@ -185,6 +185,12 @@ class Agent:
         actions: list[str] = []
         for _ in range(MAX_STEPS):
             reply = self.study.llm.chat(messages, tools=self.tools(), max_tokens=4000, who=self.p.key)
+            if not (reply.get("content") or "").strip() and not reply.get("tool_calls"):
+                # Nothing back: the model spent its whole budget thinking (Maya
+                # lost her turn to host this way). Ask again, thinking less.
+                self.study.stats["empty_replies"] = self.study.stats.get("empty_replies", 0) + 1
+                reply = self.study.llm.chat(messages, tools=self.tools(), max_tokens=8000, who=self.p.key,
+                                            reasoning_effort="low")
             calls = reply.get("tool_calls") or []
             messages.append({k: v for k, v in reply.items() if k in ("role", "content", "tool_calls")})
             if not calls:

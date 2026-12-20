@@ -6,7 +6,9 @@
 
 A study is a directory in runs/ with at least one of the three reports:
 Dev's presentation (presentation.html), Kenji's audit (audit.html) and
-Maya's operations review (ops.html). Each report is one self-contained HTML
+Maya's operations review (ops.html). A run's log viewer (runs/<name>.html,
+from logsite.py: every text, email, page and comment) is published beside
+them as log.html. Each report is one self-contained HTML
 file, copied as is; nothing else from the run (logs, databases, tokens) is
 published. The JSON next to each report, when it's there, supplies the
 index's details (dates, scores, ratings).
@@ -54,6 +56,8 @@ def study(run: Path) -> dict | None:
         "risk": (audit.get("report") or {}).get("overall"),
         "health": (ops.get("report") or {}).get("health"),
         "reports": reports,
+        # logsite.py writes runs/<name>.html next to the run's directory.
+        "log": (run.parent / f"{run.name}.html").is_file(),
     }
 
 
@@ -90,6 +94,9 @@ def index(studies: list[dict]) -> str:
             (e(s["health"] or "—"), "service health")))
         links = "".join(f'<li><a href="{e(s["name"])}/{e(f)}">{e(label)}</a><span>{e(who)}</span></li>'
                         for f, label, who in s["reports"])
+        if s["log"]:
+            links += (f'<li><a href="{e(s["name"])}/log.html">Study log</a>'
+                      '<span>every text, email, page and comment</span></li>')
         missing = [label for f, _, label, _ in REPORTS if f not in {r[0] for r in s["reports"]}]
         cards.append(f"""<article class="study">
   <header><h2><a href="{e(s['name'])}/{e(s['reports'][0][0])}">{e(s['title'])}</a></h2>
@@ -144,7 +151,8 @@ h1 {{ font-size: clamp(26px, 5vw, 38px); line-height: 1.15; margin: 22px 0 8px; 
   <div class="kicker">party-time · UX studies</div>
   <h1>How twelve friends got on with party-time</h1>
   <p class="lede">Each study is a simulated stretch of a group's life with the app. At the end, three of them write
-    it up: Dev presents the findings, Kenji audits security and reliability, and Maya reviews how the service ran.</p>
+    it up: Dev presents the findings, Kenji audits security and reliability, and Maya reviews how the service ran.
+    The study log shows everything that happened, day by day.</p>
   {body}
   <p class="foot">{len(studies)} {"study" if len(studies) == 1 else "studies"}, newest first. Built from runs/ by pages.py.</p>
 </main>
@@ -166,6 +174,8 @@ def build(runs: Path, out: Path) -> list[dict]:
         (out / s["name"]).mkdir()
         for f, _, _ in s["reports"]:
             shutil.copy2(runs / s["name"] / f, out / s["name"] / f)
+        if s["log"]:
+            shutil.copy2(runs / f"{s['name']}.html", out / s["name"] / "log.html")
     (out / "index.html").write_text(index(studies))
     (out / ".nojekyll").write_text("")
     return studies

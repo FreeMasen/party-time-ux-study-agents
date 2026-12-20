@@ -80,7 +80,8 @@ class Study:
         self.events: dict[int, dict] = {}
         self.warned: set[tuple[int, str]] = set()
         self.stats = {"turns": 0, "texts": 0, "group": 0, "emails": 0, "app_emails": 0, "pages": 0,
-                      "errors": 0, "forms": 0, "cli": 0, "turn_failures": 0}
+                      "errors": 0, "forms": 0, "cli": 0, "turn_failures": 0,
+                      "empty_replies": 0}
         self.clock = datetime(YEAR, 1, 1, DAY_START, tzinfo=TZ)
         self.server_tick = self.clock
         self.day = -1
@@ -271,7 +272,7 @@ class Study:
         wall = time.time() - self.started
         print(f"\r{now:%a %b %d %I%p} day {self.day + 1}/{self.days}  {wall / 60:.0f}m elapsed  "
               f"turns {self.stats['turns']}  last batch {in_flight}  calls {u.get('calls', 0)}  tokens {tokens:,}  "
-              f"texts {self.stats['texts']}  pages {self.stats['pages']}  failures {self.stats['turn_failures']}   ",
+              f"texts {self.stats['texts']}  pages {self.stats['pages']}  failures {self.stats['turn_failures']}  empty {self.stats['empty_replies']}   ",
               end="", file=sys.stderr, flush=True)
 
     # ---- daily and hourly world ---------------------------------------------------------

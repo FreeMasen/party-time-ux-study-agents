@@ -7,6 +7,8 @@ _site/
 # Logs, databases, tokens, outboxes and prompts stay local.
 runs/*
 !runs/*/
+# The log viewer for each run (logsite.py): runs/<name>.html.
+!runs/*.html
 runs/*/*
 !runs/*/presentation.html
 !runs/*/presentation.json
