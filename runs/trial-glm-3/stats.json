@@ -1,0 +1,20 @@
+{
+  "turns": 17,
+  "texts": 9,
+  "group": 9,
+  "emails": 11,
+  "app_emails": 0,
+  "pages": 21,
+  "errors": 4,
+  "forms": 2,
+  "cli": 0,
+  "turn_failures": 0,
+  "model": "glm-5.3",
+  "calls": 91,
+  "prompt_tokens": 244165,
+  "completion_tokens": 137117,
+  "retries": 37,
+  "retry_reasons": {
+    "429": 37
+  }
+}

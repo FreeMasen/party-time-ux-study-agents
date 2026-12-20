@@ -35,6 +35,7 @@ from .llm import DEFAULT_BASE_URL, DEFAULT_KEY_FILE, LLM, LLMError, StubLLM, rea
 from .personas import (ADMIN, AUDITOR, MONTH_HOSTS, set_study_days, P, PERSONAS, RESEARCHER, SEASONAL_IDEAS, YEAR, group_description,
                        persona_card)
 from .audit import audit
+from .ops import ops_report
 from .present import present
 from .world import Browser, Server
 
@@ -866,5 +867,10 @@ def main(argv=None):
             print(f"==> Audit report: {audit(out, llm, responses, stub=args.stub)}", file=sys.stderr)
         except Exception as e:  # ./audit.py can try again
             print(f"==> No audit report ({e}); try ./audit.py {out}", file=sys.stderr)
+        print(f"==> {P[ADMIN].first} is writing the operations report", file=sys.stderr)
+        try:
+            print(f"==> Operations report: {ops_report(out, llm, responses, stub=args.stub)}", file=sys.stderr)
+        except Exception as e:  # ./ops.py can try again
+            print(f"==> No operations report ({e}); try ./ops.py {out}", file=sys.stderr)
     finally:
         server.stop()

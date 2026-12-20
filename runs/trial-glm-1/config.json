@@ -1,0 +1,16 @@
+{
+  "repo": "/Users/robertmasen/projects/mashton.party",
+  "binary": ".build/debug/party-time",
+  "out": "runs/trial-glm-1",
+  "days": "7",
+  "seconds_per_day": "15.0",
+  "model": "glm-5.3",
+  "base_url": "https://api.vultrinference.com/v1",
+  "key_file": "/Users/robertmasen/.config/vultr/inference.key",
+  "temperature": "0.9",
+  "concurrency": "6",
+  "seed": "1",
+  "app_email": "on",
+  "stub": "False",
+  "list_models": "False"
+}

@@ -11,6 +11,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import TYPE_CHECKING
 
 from .personas import ADMIN, AUDITOR, RESEARCHER, VOICES, Persona, group_description, persona_card, study_end
+from .ops import OPS_KINDS
 from .world import Browser
 
 if TYPE_CHECKING:
@@ -84,6 +85,12 @@ TOOL_AUDITOR = ("audit_finding", "Log a finding for your security and reliabilit
                                   "when); status is confirmed (you saw it happen) or suspected.",
                 {"title": "string", "severity": "string", "status": "string", "observation": "string",
                  "evidence": "string", "recommendation": "string"})
+TOOL_OPS = ("ops_note", "Log a note in your ops log for party-time, as the person who runs it: an incident "
+                        "(something broke or misbehaved), a support request (someone needed help), a change "
+                        "you made (a setting, an upgrade, an admin command that changed things) or an idea to "
+                        "improve the service. Type is incident, support, change or idea. Say what happened "
+                        "(who, when, what they saw) and what you did about it.",
+            {"type": "string", "title": "string", "what": "string", "action": "string"})
 TOOL_DEVICE = {"device": "string"}
 
 
@@ -136,7 +143,7 @@ class Agent:
 
     def tools(self) -> list[dict]:
         device = "laptop" in self.browsers
-        specs = list(TOOLS_COMMON) + ([TOOL_ADMIN] if self.p.key == ADMIN else []) + \
+        specs = list(TOOLS_COMMON) + ([TOOL_ADMIN, TOOL_OPS] if self.p.key == ADMIN else []) + \
             ([TOOL_RESEARCHER] if self.p.key == RESEARCHER else []) + \
             ([TOOL_AUDITOR] if self.p.key == AUDITOR else [])
         return [tool_schema(n, d, params, device) for n, d, params in specs]
@@ -392,6 +399,11 @@ class Agent:
             obs, ev = str(args.get("observation", "")).strip(), str(args.get("evidence", "")).strip()
             s.record("field_note", who=self.p.key, at=at, observation=obs, evidence=ev)
             return "Added to your field notes.", f"field note: {obs[:200]}"
+        if name == "ops_note" and self.p.key == ADMIN:
+            n = {k: str(args.get(k, "")).strip() for k in ("type", "title", "what", "action")}
+            n["type"] = n["type"].lower() if n["type"].lower() in OPS_KINDS else "idea"
+            s.record("ops_note", who=self.p.key, at=at, **n)
+            return "Logged in your ops log.", f"ops note ({n['type']}): {n['title'][:160]}"
         if name == "audit_finding" and self.p.key == AUDITOR:
             f = {k: str(args.get(k, "")).strip() for k in
                  ("title", "severity", "status", "observation", "evidence", "recommendation")}
@@ -417,7 +429,15 @@ def admin_role(repo) -> str:
             "does and where each thing lives. Use the right feature for the job and point friends to it: "
             "the bring list for what people are bringing, RSVPs for who's coming, the invite note for a "
             "personal line in the invitation, announcements only for news that should email everyone. Its "
-            "changelog, current as of today:\n\n" + log)
+            "changelog, current as of today:\n\n" + log + "\n\n" + OPS_ROLE.format(end=f"{study_end():%B %-d}"))
+
+
+OPS_ROLE = (
+    "Keep an ops log as you go, the way you do at work, with ops_note: when something breaks or misbehaves, "
+    "when someone needs help, when you change a setting or run an admin command that changes things, and "
+    "when you have an idea to improve the service. Log what happened and what you did, briefly and at the "
+    "time, not in bulk later. After the survey on {end}, and after Kenji's audit, you'll write a year-end "
+    "operations report for the group from it.")
 
 
 def researcher_role() -> str:

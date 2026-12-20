@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>
+:root {
+  --paper: #f7f6f2; --ink: #1d2126; --dim: #5d6670; --rule: #d9d6cc; --card: #ffffff;
+  --crit: #8e1b1b; --high: #c2410c; --med: #b7791f; --low: #2f6f8f; --info: #4b5563; --warn: #b7791f;
+  --ok: #2e7d4f; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #15181c; --ink: #e6e3dc; --dim: #9aa3ad; --rule: #2c3137; --card: #1c2025;
+          --crit: #f07171; --high: #f59e5b; --med: #e5c35a; --low: #6cb4d9; --info: #a3aab3; --ok: #6fcf97; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.55 var(--sans); }
+main { max-width: 880px; margin: 0 auto; padding: 40px max(18px, env(safe-area-inset-left)) 80px; }
+.classification { font: 600 11px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--dim);
+  border-top: 3px solid var(--ink); padding-top: 10px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+h1 { font-size: clamp(26px, 5vw, 38px); line-height: 1.15; margin: 22px 0 6px; letter-spacing: -.01em; }
+.sub { color: var(--dim); font-size: 17px; margin: 0 0 22px; }
+.meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1px; background: var(--rule);
+  border: 1px solid var(--rule); margin: 0 0 32px; }
+.meta div { background: var(--card); padding: 10px 14px; }
+.meta b { display: block; font: 600 10.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+.rating { font-weight: 700; text-transform: capitalize; }
+h2 { font: 700 12px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--dim);
+  border-bottom: 1px solid var(--rule); padding-bottom: 6px; margin: 40px 0 14px; }
+.summary li { margin: 4px 0; }
+.counts { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 16px; }
+.count { border: 1px solid var(--rule); background: var(--card); padding: 6px 12px; font: 13px var(--mono); }
+.count b { font-size: 18px; margin-right: 6px; }
+.sev { display: inline-block; font: 700 10.5px var(--mono); letter-spacing: .08em; text-transform: uppercase;
+  padding: 2px 7px; border-radius: 3px; color: #fff; white-space: nowrap; }
+.sev.critical { background: var(--crit); } .sev.high { background: var(--high); } .sev.medium { background: var(--med); }
+.sev.low { background: var(--low); } .sev.info { background: var(--info); }
+@media (prefers-color-scheme: dark) { .sev { color: #15181c; } }
+.table-wrap { overflow-x: auto; border: 1px solid var(--rule); background: var(--card); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font: 600 10.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+tr:last-child td { border-bottom: 0; }
+td.id, .finding .id { font-family: var(--mono); color: var(--dim); white-space: nowrap; }
+td a { color: inherit; }
+.finding { background: var(--card); border: 1px solid var(--rule); border-left: 4px solid var(--info); padding: 16px 18px; margin: 0 0 16px; }
+.finding.critical { border-left-color: var(--crit); } .finding.high { border-left-color: var(--high); }
+.finding.medium { border-left-color: var(--med); } .finding.low { border-left-color: var(--low); }
+.finding h3 { margin: 6px 0 8px; font-size: 18px; line-height: 1.3; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font: 12px var(--mono); color: var(--dim); }
+.tags span.tag { border: 1px solid var(--rule); padding: 1px 7px; border-radius: 3px; }
+.finding dl { display: grid; grid-template-columns: 120px 1fr; gap: 6px 14px; margin: 12px 0 0; }
+.finding dt { font: 600 10.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); padding-top: 3px; }
+.finding dd { margin: 0; min-width: 0; }
+.evidence { margin: 0; padding: 0; list-style: none; }
+.evidence li { border-left: 2px solid var(--rule); padding: 2px 0 2px 10px; margin: 0 0 6px; }
+.evidence q { font-style: italic; }
+.unverified { font: 11px var(--mono); color: var(--high); margin-left: 6px; }
+.positives li::marker { content: "✓  "; color: var(--ok); }
+.closing { margin-top: 40px; font-size: 17px; border-top: 3px solid var(--ink); padding-top: 14px; }
+.foot { margin-top: 18px; color: var(--dim); font: 12px var(--mono); }
+@media (max-width: 560px) { .finding dl { grid-template-columns: 1fr; } .finding dt { padding-top: 8px; } }
+.health { font-weight: 700; text-transform: capitalize; }
+.health.healthy { color: var(--ok); } .health.needs-attention { color: var(--med); } .health.struggling { color: var(--crit); }
+.pill { display: inline-block; font: 700 10.5px var(--mono); letter-spacing: .08em; text-transform: uppercase;
+  padding: 2px 7px; border-radius: 3px; border: 1px solid currentColor; white-space: nowrap; }
+.pill.resolved, .pill.fix-now { color: var(--ok); } .pill.open, .pill.high { color: var(--crit); }
+.pill.next-release, .pill.medium { color: var(--high); } .pill.later, .pill.low { color: var(--low); }
+.pill.accept { color: var(--info); }
+.card { background: var(--card); border: 1px solid var(--rule); padding: 14px 18px; margin: 0 0 14px; }
+.card h3 { margin: 4px 0 8px; font-size: 17px; line-height: 1.3; }
+.card dl { display: grid; grid-template-columns: 120px 1fr; gap: 6px 14px; margin: 10px 0 0; }
+.card dt { font: 600 10.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); padding-top: 3px; }
+.card dd { margin: 0; min-width: 0; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; background: var(--rule); border: 1px solid var(--rule); }
+.stats div { background: var(--card); padding: 10px 14px; }
+.stats b { display: block; font-size: 22px; }
+.stats span { font: 11px var(--mono); color: var(--dim); text-transform: uppercase; letter-spacing: .08em; }
+@media (max-width: 560px) { .card dl { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main id="report"></main>
+<script id="data" type="application/json">__REPORT__</script>
+<script>
+const D = JSON.parse(document.getElementById("data").textContent);
+const R = D.report, N = D.numbers;
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const slug = s => esc(String(s || "").toLowerCase().replace(/[^a-z]+/g, "-"));
+const pill = s => s ? `<span class="pill ${slug(s)}">${esc(s)}</span>` : "";
+const list = xs => (xs || []).map(x => `<li>${esc(x)}</li>`).join("");
+const fmt = d => d ? new Date(d + "T12:00:00").toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" }) : "";
+const section = (title, xs, f, none) => `<h2>${title}</h2>` + ((xs || []).length ? xs.map(f).join("") : `<p>${none}</p>`);
+const evidence = es => (es || []).length ? `<ul class="evidence">${es.map(e => e.quote
+  ? `<li><q>${esc(e.quote)}</q> — ${esc(e.who)}${e.verified ? "" : `<span class="unverified">(couldn't match these words to what anyone wrote)</span>`}</li>`
+  : `<li>${esc(e.observation)}</li>`).join("")}</ul>` : "";
+
+document.getElementById("report").innerHTML = `
+  <div class="classification"><span>Operations review</span><span>For the group · party-time</span></div>
+  <h1>${esc(R.title)}</h1>
+  <p class="sub">${esc(R.subtitle)}</p>
+  <div class="meta">
+    <div><b>Written by</b>${esc(D.admin.name)}, who runs the site</div>
+    <div><b>Period</b>${esc(fmt(D.from))} – ${esc(fmt(D.to))}</div>
+    <div><b>Service health</b><span class="health ${slug(R.health)}">${esc(R.health)}</span></div>
+    <div><b>Notes logged</b>${N.notes_logged}</div>
+  </div>
+  <p><b>Why:</b> ${esc(R.health_reason)}</p>
+
+  <h2>Summary</h2>
+  <ul class="summary">${list(R.summary)}</ul>
+  <p>${esc(R.service)}</p>
+
+  <h2>The year in numbers</h2>
+  <div class="stats">
+    <div><b>${N.people}</b><span>people using it</span></div>
+    <div><b>${N.page_views}</b><span>page views</span></div>
+    <div><b>${N.server_errors}</b><span>server errors</span></div>
+    <div><b>${N.client_errors}</b><span>refused / not found</span></div>
+    <div><b>${N.unreachable ?? 0}</b><span>never loaded</span></div>
+    <div><b>${N.app_emails}</b><span>emails sent</span></div>
+    <div><b>${N.admin_commands}</b><span>admin commands</span></div>
+    <div><b>${N.snapshots}</b><span>backups</span></div>
+    <div><b>${N.messages_to_admin}</b><span>messages to Maya</span></div>
+  </div>
+  <p class="foot">Emails: ${Object.entries(N.emails_by_kind || {}).map(([k, n]) => `${n} ${esc(k)}`).join(" · ") || "none"}</p>
+
+  ${section("Incidents", R.incidents, i => `<article class="card"><div class="tags">${pill(i.status)}<span class="tag">${esc(i.when)}</span></div>
+    <h3>${esc(i.title)}</h3><dl><dt>Impact</dt><dd>${esc(i.impact)}</dd><dt>Cause</dt><dd>${esc(i.cause)}</dd><dt>Fix</dt><dd>${esc(i.fix)}</dd></dl></article>`,
+    "Nothing broke this year.")}
+
+  ${section("What people needed help with", R.support, s => `<article class="card"><div class="tags"><span class="tag">${esc(s.times)}×</span><span class="tag">${esc((s.who || []).join(", "))}</span></div>
+    <h3>${esc(s.theme)}</h3><dl><dt>Handled</dt><dd>${esc(s.handled)}</dd><dt>Self-service</dt><dd>${esc(s.self_service)}</dd>
+    ${(s.evidence || []).length ? `<dt>Evidence</dt><dd>${evidence(s.evidence)}</dd>` : ""}</dl></article>`,
+    "Nobody needed help this year.")}
+
+  ${section("Changes made", R.changes, c => `<article class="card"><h3>${esc(c.what)}</h3><p>${esc(c.why)}</p></article>`, "No changes.")}
+
+  <h2>Answering the audit</h2>
+  ${(R.audit_response || []).length ? `<div class="table-wrap"><table><thead><tr><th>Finding</th><th>Decision</th><th>Plan</th></tr></thead>
+    <tbody>${R.audit_response.map(a => `<tr><td>${esc(a.finding)}</td><td>${pill(a.decision)}</td><td>${esc(a.plan)}</td></tr>`).join("")}</tbody></table></div>`
+    : `<p>${(D.audit_ids || []).length ? "No answers given." : "There was no audit this run."}</p>`}
+
+  <h2>Next year's plan</h2>
+  ${(R.plan || []).length ? `<div class="table-wrap"><table><thead><tr><th>Priority</th><th>Improve</th><th>Why</th><th>How we'll know</th></tr></thead>
+    <tbody>${R.plan.map(p => `<tr><td>${pill(p.priority)}</td><td>${esc(p.item)}</td><td>${esc(p.why)}</td><td>${esc(p.measure)}</td></tr>`).join("")}</tbody></table></div>`
+    : "<p>Nothing planned.</p>"}
+
+  <h2>What went well</h2>
+  <ul class="positives">${list(R.went_well)}</ul>
+
+  <p class="closing">${esc(R.closing)}</p>
+  <p class="foot">Run ${esc(D.run)} · numbers come from the server's logs; quotes are checked against what people wrote.</p>`;
+</script>
+</body>
+</html>
