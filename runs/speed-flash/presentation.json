@@ -1,0 +1,650 @@
+{
+  "deck": {
+    "title": "party-time: The Year We (Mostly) Stopped Arguing About Who Said Yes",
+    "subtitle": "UX study findings from The Usual Suspects — Dev Patel, January 2027",
+    "summary": [
+      "All 12 of us used party-time through the study, and the core job — one trusted headcount instead of scroll-back archaeology — genuinely worked: the going-counter became our citation of record within days.",
+      "The biggest hurts were around the edges of the core job: the RSVP form rejected submissions with useless errors, event changes didn't reach people (Marcus showed up a day early), and only Maya could create events, so everything started life in the chat and lagged.",
+      "The calendar subscription and zero-friction invite links were the runaway wins, loved by everyone from Rosa to Kenji.",
+      "The group chat didn't die and probably shouldn't — the app became 'where the receipts live' while the chat stayed 'where the party lives.'",
+      "The recommendations below are small fixes first: better errors, auto-notifications, and letting anyone create an event."
+    ],
+    "findings": [
+      {
+        "title": "The RSVP form rejects people's answers and explains nothing",
+        "severity": "high",
+        "detail": "At least six people hit failed RSVP submissions, and the app's only explanation was 'That didn't work' — no hint why. Priya retried four times, Kenji three, and Rosa only got through because Kenji told her the trick. The error pages in the analytics show repeated 400s on the RSVP page for five different people, so this wasn't a one-off.",
+        "who": [
+          "Priya",
+          "Kenji",
+          "Rosa",
+          "Ben",
+          "Ines",
+          "Maya"
+        ],
+        "evidence": [
+          {
+            "quote": "The RSVP form ate my 'Yes' over and over on New Year's — four tries before it went through",
+            "who": "Priya",
+            "verified": true
+          },
+          {
+            "quote": "The RSVP form rejected 'Yes' for being capitalized and reported only 'That didn't work.' Three submissions to learn a radio button was case-sensitive.",
+            "who": "Kenji",
+            "verified": true
+          },
+          {
+            "quote": "The Yes button only takes small letters... my capital Y got a 'That didn't work' and nothing tells you why... Kenji had to tell me",
+            "who": "Rosa",
+            "verified": true
+          },
+          {
+            "quote": "My first RSVP got rejected because of a capital letter thing — had to guess the right format",
+            "who": "Ben",
+            "verified": true
+          },
+          {
+            "quote": "my first submission just errored out with 'That didn't work' with no hint why",
+            "who": "Ines",
+            "verified": true
+          }
+        ]
+      },
+      {
+        "title": "Event changes don't reach the people they affect",
+        "severity": "high",
+        "detail": "'Heard about changes in time' was the lowest-rated task in the survey (3.0 of 5), and it has real consequences: Marcus showed up to Ines's July party a day early because the change only lived in the app. The app has no push — information that reached it reliably died there unless someone re-broadcast it (Theo's 'morning bulletin' habit was doing the app's job for it).",
+        "who": [
+          "Marcus",
+          "Hannah",
+          "Sofia",
+          "Jonah",
+          "Theo"
+        ],
+        "evidence": [
+          {
+            "quote": "showed up to ines's july thing a day early cause the move lived in the app. sat on her steps with a six pack like an idiot",
+            "who": "Marcus",
+            "verified": true
+          },
+          {
+            "quote": "if a party moves, text me, dont bury it in the app",
+            "who": "Marcus",
+            "verified": true
+          },
+          {
+            "quote": "no notifications — I only saw Rosa's comment because I was poking around; if I don't open the app I'd miss stuff",
+            "who": "Hannah",
+            "verified": true
+          },
+          {
+            "quote": "There was no notifications that I noticed — if I hadn't opened Maya's link email I'm not sure I'd have known to look",
+            "who": "Sofia",
+            "verified": false
+          }
+        ]
+      },
+      {
+        "title": "Only Maya can create events, so the app always trails the group chat",
+        "severity": "high",
+        "detail": "Priya and Ines both got 403 errors trying to create events and had to ask Maya to transcribe them in — Ines booked a restaurant for 17 and still couldn't put it in the app herself. Events were born in the chat and only existed in party-time after a manual copy step, so calendars and headcounts lagged reality by a day or more.",
+        "who": [
+          "Priya",
+          "Ines",
+          "Maya",
+          "Rosa",
+          "Sofia"
+        ],
+        "evidence": [
+          {
+            "quote": "I booked the restaurant for 17 and still had to text Maya to put it in the app — let the person doing the work do the whole job.",
+            "who": "Ines",
+            "verified": true
+          },
+          {
+            "quote": "I couldn't create my own birthday event and had to ask Maya for access, then wait",
+            "who": "Priya",
+            "verified": true
+          },
+          {
+            "quote": "Priya's birthday dinner wasn't in the app at first, so until someone added it I was relying on texts and hoping",
+            "who": "Sofia",
+            "verified": true
+          },
+          {
+            "quote": "when you know the place, will you put it in the app? Then my calendar remembers it for me and I shall not have to write it down",
+            "who": "Rosa",
+            "verified": true
+          }
+        ]
+      },
+      {
+        "title": "The app can't hold money, so the messiest part of parties stays scattered",
+        "severity": "medium",
+        "detail": "Deposits, splits, and settle-ups all lived in texts with Ines as the unofficial treasury — she put the birthday dinner deposit on her personal card and tracked shares by hand. Nobody lost money this year because the group is tight, but the most error-prone part of party planning has no home in the app.",
+        "who": [
+          "Ines",
+          "Theo",
+          "Hannah",
+          "Dev"
+        ],
+        "evidence": [
+          {
+            "quote": "the deposit went on INES'S CARD, so plan to settle up with her after dinner — cash, Venmo, whatever works",
+            "who": "Theo",
+            "verified": true
+          },
+          {
+            "quote": "Put the deposit ledger in the app so Ines stops being the treasury.",
+            "who": "Kenji",
+            "verified": true
+          },
+          {
+            "quote": "keep money stuff (deposits, Venmo) in one place so it stops scattering into the chat",
+            "who": "Hannah",
+            "verified": true
+          }
+        ]
+      },
+      {
+        "title": "The going-counter ignores comments, so the scoreboard and reality disagree",
+        "severity": "medium",
+        "detail": "Comments and RSVPs are separate systems — I logged Marcus's 'might swing by' as a comment and the counter didn't move, while the chat's folklore ('the app believes in you') overestimated what it tracked. Comments also barely got used for actual host questions, which mostly went by text anyway; the comments task averaged 3.08, the second-lowest rating.",
+        "who": [
+          "Marcus",
+          "Jonah",
+          "Dev",
+          "Theo",
+          "Sofia",
+          "Hannah"
+        ],
+        "evidence": [
+          {
+            "quote": "might swing by",
+            "who": "Marcus",
+            "verified": true
+          },
+          {
+            "quote": "comments don't count toward the going-counter even when they're literally logging an rsvp, which the group folklore overstates",
+            "who": "Dev",
+            "verified": true
+          },
+          {
+            "quote": "The in-app comments barely got used — Rosa left one great one, but the whole group (me included, guilty as charged) defaulted straight back to the group chat out of muscle memory.",
+            "who": "Theo",
+            "verified": true
+          }
+        ]
+      },
+      {
+        "title": "Two parties at once is confusing, and accounts/passwords add friction nobody wants",
+        "severity": "low",
+        "detail": "When game night and Priya's dinner were both open, Jonah maybe'd both and Theo thought he'd bailed on game night — event pages aren't distinguishable at a glance. Separately, Marcus lost his password and was locked out for most of a week, and his survey makes the case for keeping the app passwordless for everyone.",
+        "who": [
+          "Jonah",
+          "Theo",
+          "Marcus",
+          "Maya"
+        ],
+        "evidence": [
+          {
+            "quote": "when two parties were up at once i rsvpd maybe to both n theo thought i bailed on game night, wasnt obvious which was which at a glance",
+            "who": "Jonah",
+            "verified": true
+          },
+          {
+            "quote": "lost the password around easter, locked out till maya reset it",
+            "who": "Marcus",
+            "verified": true
+          },
+          {
+            "quote": "no password. text me a link, i tap it, done",
+            "who": "Marcus",
+            "verified": true
+          }
+        ]
+      }
+    ],
+    "worked": [
+      "The calendar subscription was the killer feature — events 'just appeared' for Sofia, Hannah, Ines, Rosa, Ben, Priya, and me, and for Rosa it meant the phone does the remembering.",
+      "Zero-friction onboarding worked: a personal link, no passwords, RSVP in under a minute — even Marcus and Rosa got through it.",
+      "The going-counter became the group's citation of record within three days, ending the 'wait, who's actually coming??' scroll-back arguments.",
+      "The RSS feed turned the app into a quiet morning-check for Theo, Ines, and Kenji — the app came to them instead of nagging.",
+      "The design passed the harshest judge we have: Hannah was braced to complain and 'had nothing to say.'",
+      "It proved accessible to the least technical person in the group — Rosa RSVP'd by herself, twice, and was delighted about it.",
+      "People trusted it: 'Trust only invited people see events' averaged 4.0, the second-highest task rating.",
+      "Hosting was measurably easier — Maya got one trustworthy headcount instead of eleven contradictory text threads, and rated hosting 4/5."
+    ],
+    "recommendations": [
+      {
+        "title": "Fix the RSVP form: normalize yes/YES/Yes server-side and make every error name what actually went wrong",
+        "why": "Six people got silently rejected at the app's single most important task, and the error pages in the analytics confirm it wasn't a fluke.",
+        "effort": "small"
+      },
+      {
+        "title": "Send automatic notifications (email or text) when an event is created or changed",
+        "why": "Marcus literally showed up on the wrong day because changes only lived in the app, and 'heard about changes in time' was our worst-rated task.",
+        "effort": "medium"
+      },
+      {
+        "title": "Let any invited person create an event",
+        "why": "Priya couldn't add her own birthday dinner and Ines couldn't add the restaurant she booked — the transcription bottleneck makes the app always trail the chat.",
+        "effort": "medium"
+      },
+      {
+        "title": "Add a named attendee list plus a plus-one/notes field on the RSVP",
+        "why": "'2 going — which 2?' (Kenji) and Ben's Lena-reminding drama both point at the same gap: the counter doesn't say who, or who's bringing whom.",
+        "effort": "small"
+      },
+      {
+        "title": "Add a simple deposit/cost field per event so money has a home",
+        "why": "Ines floated the dinner deposit on her personal card and tracked shares by hand — the highest-stakes party logistics currently live entirely outside the app.",
+        "effort": "medium"
+      },
+      {
+        "title": "Ping the feed when someone comments, and let host-directed questions notify the host",
+        "why": "Comments were our second-lowest-rated task and Sofia's dietary questions all went by text — she said a private note-to-host might make her 'never leave it at all.'",
+        "effort": "small"
+      }
+    ],
+    "caveats": [
+      "This was billed as a year-long study, but most of the data (surveys, analytics, my field notes) covers roughly the first week of January, when only Maya's game night and Priya's dinner existed — Theo rated the whole thing on a five-day sample.",
+      "Several people filled the survey in from memory long after the events, and one person (Sofia) never received the survey email at all, so recall is imperfect and uneven.",
+      "I was both the researcher and a participant, which means I watched the group closely but also shaped it — my ALL-CAPS comment and my nudges to Priya are in the data I'm presenting.",
+      "n=12 friends in one group who all like each other — nothing here generalizes beyond us, and some problems (like money handling) may only be non-problems because we're tight.",
+      "Only Maya ever hosted from the app side, so the hosting experience is really one person's experience with admin powers nobody else had.",
+      "There's an unresolved contradiction in the data: group folklore (and several surveys) say the RSVP form is case-sensitive, but my hands-on test found radio buttons with no text input — the real bug is real either way (people got rejected), but its exact mechanism is unconfirmed."
+    ],
+    "closing": "The chat is where the party lives, but party-time is where the receipts live — fix the errors, the notifications, and the who-can-create-events lock, and it earns a permanent spot in the rotation."
+  },
+  "numbers": {
+    "participants": 12,
+    "responses": 12,
+    "sus": {
+      "maya": 72.5,
+      "theo": 97.5,
+      "priya": 52.5,
+      "jonah": 62.5,
+      "ines": 72.5,
+      "marcus": 62.5,
+      "sofia": 75.0,
+      "kenji": 75.0,
+      "rosa": 67.5,
+      "ben": 75.0,
+      "hannah": 97.5,
+      "dev": 90.0
+    },
+    "sus_mean": 75.0,
+    "nps": {
+      "maya": 7,
+      "theo": 9,
+      "priya": 6,
+      "jonah": 4,
+      "ines": 6,
+      "marcus": 4,
+      "sofia": 7,
+      "kenji": 7,
+      "rosa": 8,
+      "ben": 7,
+      "hannah": 9,
+      "dev": 8
+    },
+    "nps_score": -17,
+    "promoters": 2,
+    "detractors": 4,
+    "tasks": {
+      "maya": {
+        "notice": 2,
+        "rsvp": 3,
+        "who": 5,
+        "comments": 4,
+        "trust": 4,
+        "access": 4,
+        "host": 4,
+        "changes": null
+      },
+      "theo": {
+        "notice": 5,
+        "rsvp": 5,
+        "who": 5,
+        "comments": 3,
+        "trust": 5,
+        "access": 5,
+        "host": null,
+        "changes": null
+      },
+      "priya": {
+        "notice": 4,
+        "rsvp": 2,
+        "who": 3,
+        "comments": 4,
+        "trust": 4,
+        "access": 4,
+        "host": null,
+        "changes": null
+      },
+      "jonah": {
+        "notice": 4,
+        "rsvp": 4,
+        "who": 3,
+        "comments": 2,
+        "trust": 4,
+        "access": 5,
+        "host": null,
+        "changes": null
+      },
+      "ines": {
+        "notice": 5,
+        "rsvp": 3,
+        "who": 5,
+        "comments": 3,
+        "trust": 4,
+        "access": 5,
+        "host": null,
+        "changes": null
+      },
+      "marcus": {
+        "notice": 2,
+        "rsvp": 3,
+        "who": 3,
+        "comments": 2,
+        "trust": 4,
+        "access": 2,
+        "host": null,
+        "changes": 2
+      },
+      "sofia": {
+        "notice": 4,
+        "rsvp": 5,
+        "who": 4,
+        "comments": 2,
+        "trust": 4,
+        "access": 5,
+        "host": null,
+        "changes": null
+      },
+      "kenji": {
+        "notice": 5,
+        "rsvp": 3,
+        "who": 3,
+        "comments": 3,
+        "trust": 3,
+        "access": 5,
+        "host": null,
+        "changes": null
+      },
+      "rosa": {
+        "notice": 5,
+        "rsvp": 4,
+        "who": 5,
+        "comments": 4,
+        "trust": 4,
+        "access": 2,
+        "host": null,
+        "changes": null
+      },
+      "ben": {
+        "notice": 4,
+        "rsvp": 3,
+        "who": 4,
+        "comments": 3,
+        "trust": 4,
+        "access": 5,
+        "host": null,
+        "changes": null
+      },
+      "hannah": {
+        "notice": 5,
+        "rsvp": 5,
+        "who": 4,
+        "comments": 3,
+        "trust": 4,
+        "access": 5,
+        "host": null,
+        "changes": null
+      },
+      "dev": {
+        "notice": 4,
+        "rsvp": 5,
+        "who": 5,
+        "comments": 4,
+        "trust": 4,
+        "access": 5,
+        "host": null,
+        "changes": 4
+      }
+    },
+    "task_means": {
+      "notice": 4.08,
+      "rsvp": 3.75,
+      "who": 4.08,
+      "comments": 3.08,
+      "trust": 4,
+      "access": 4.33,
+      "host": 4,
+      "changes": 3
+    },
+    "parties": [],
+    "mean_attendance": null,
+    "page_views": 164,
+    "forms": 47,
+    "error_pages": 10,
+    "errors": [
+      {
+        "page": "[400] /events/1/rsvp",
+        "who": "priya",
+        "times": 3
+      },
+      {
+        "page": "[400] /events/1/rsvp",
+        "who": "ines",
+        "times": 1
+      },
+      {
+        "page": "[400] /events/1/rsvp",
+        "who": "rosa",
+        "times": 1
+      },
+      {
+        "page": "[400] /events/1/rsvp",
+        "who": "ben",
+        "times": 1
+      },
+      {
+        "page": "[400] /events/1/rsvp",
+        "who": "kenji",
+        "times": 1
+      },
+      {
+        "page": "[403] /events/new",
+        "who": "priya",
+        "times": 1
+      },
+      {
+        "page": "[404] /events",
+        "who": "rosa",
+        "times": 1
+      },
+      {
+        "page": "[403] /events/new",
+        "who": "ines",
+        "times": 1
+      }
+    ],
+    "views_by_page": [
+      [
+        "/events",
+        80
+      ],
+      [
+        "/events/N",
+        38
+      ],
+      [
+        "/feed/…",
+        14
+      ],
+      [
+        "That address isn't party-time; this browser only opens the party-time site.",
+        8
+      ],
+      [
+        "/events/N/rsvp",
+        7
+      ],
+      [
+        "/events/new",
+        4
+      ],
+      [
+        "There's no form 1 on this page.",
+        4
+      ],
+      [
+        "/events/N/invite",
+        3
+      ],
+      [
+        "/me",
+        3
+      ],
+      [
+        "Form 1 has no field(s) yes; its fields are from, response.",
+        2
+      ],
+      [
+        "There's no form 0 on this page.",
+        1
+      ]
+    ]
+  },
+  "run": "speed-flash",
+  "from": "2027-01-01",
+  "to": "2027-01-05",
+  "presenter": {
+    "name": "Dev Patel",
+    "job": "UX researcher at a software company"
+  },
+  "people": [
+    {
+      "key": "maya",
+      "first": "Maya",
+      "name": "Maya Lindqvist"
+    },
+    {
+      "key": "theo",
+      "first": "Theo",
+      "name": "Theo Brandt"
+    },
+    {
+      "key": "priya",
+      "first": "Priya",
+      "name": "Priya Raman"
+    },
+    {
+      "key": "jonah",
+      "first": "Jonah",
+      "name": "Jonah Whitfield"
+    },
+    {
+      "key": "ines",
+      "first": "Ines",
+      "name": "Ines Carvalho"
+    },
+    {
+      "key": "marcus",
+      "first": "Marcus",
+      "name": "Marcus Bell"
+    },
+    {
+      "key": "sofia",
+      "first": "Sofia",
+      "name": "Sofia Marchetti"
+    },
+    {
+      "key": "kenji",
+      "first": "Kenji",
+      "name": "Kenji Mori"
+    },
+    {
+      "key": "rosa",
+      "first": "Rosa",
+      "name": "Rosa Delgado"
+    },
+    {
+      "key": "ben",
+      "first": "Ben",
+      "name": "Ben Okoro"
+    },
+    {
+      "key": "hannah",
+      "first": "Hannah",
+      "name": "Hannah Kim"
+    },
+    {
+      "key": "dev",
+      "first": "Dev",
+      "name": "Dev Patel"
+    }
+  ],
+  "tasks": {
+    "notice": "Found out about invitations in time",
+    "rsvp": "RSVPing was quick and easy",
+    "who": "Knew who else was coming",
+    "comments": "Comments worked for asking the host",
+    "trust": "Trust only invited people see events",
+    "access": "Never had trouble getting in",
+    "host": "Hosting was easy",
+    "changes": "Heard about changes in time"
+  },
+  "quotes": [
+    {
+      "who": "maya",
+      "quote": "It finally gave me one number to point at when eleven friends argue about who said yes — I just wish it would email the invites for me."
+    },
+    {
+      "who": "theo",
+      "quote": "Party-time turned 'who's actually coming?' from a 47-text group-chat dig site into a single glance — and it has an RSS feed, so Maya built this app for exactly one person in this friend group and that person is me."
+    },
+    {
+      "who": "priya",
+      "quote": "Great idea, but the RSVP form ate my yes four times before it believed me."
+    },
+    {
+      "who": "jonah",
+      "quote": "it worked n it never ate my yes (sorry priya) but the group chat is still the real app lol"
+    },
+    {
+      "who": "ines",
+      "quote": "I booked the restaurant for 17 and still had to text Maya to put it in the app — let the person doing the work do the whole job."
+    },
+    {
+      "who": "marcus",
+      "quote": "nice app, but my rsvp was always gonna be a text to maya."
+    },
+    {
+      "who": "sofia",
+      "quote": "Party-time quietly did its job — two taps to RSVP and my calendar filled itself, and I never once had to scroll the group chat to work out what was happening."
+    },
+    {
+      "who": "kenji",
+      "quote": "No accounts, no tracking, and exactly one case-sensitive radio button to keep me humble."
+    },
+    {
+      "who": "rosa",
+      "quote": "Party-time remembers the parties so I don't have to... I just count the sleeps and bring the lemon squares."
+    },
+    {
+      "who": "ben",
+      "quote": "Party-time got twelve friends (plus partners!) in the same room with way less chaos than our group chat ever managed — once you figure out the RSVP button 😄"
+    },
+    {
+      "who": "hannah",
+      "quote": "My calendar just knows about all our parties now — for a girl moving two hours away in August, that feels like the group refusing to let me drift. 💕"
+    },
+    {
+      "who": "dev",
+      "quote": "The chat is where the party lives, but the app is where the receipts live — and apparently that's all a group needs to stop arguing about who said yes."
+    }
+  ]
+}

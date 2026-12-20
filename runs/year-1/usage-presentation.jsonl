@@ -1,2 +1,0 @@
-{"who": "dev-presentation", "secs": 53.17, "usage": {"prompt_tokens": 11694, "completion_tokens": 12000, "total_tokens": 23694, "prompt_tokens_details": {"cached_tokens": 0}, "completion_tokens_details": {"reasoning_tokens": 12000}}}
-{"who": "dev-presentation", "secs": 14.06, "usage": {"prompt_tokens": 11694, "completion_tokens": 3302, "total_tokens": 14996, "prompt_tokens_details": {"cached_tokens": 0}, "completion_tokens_details": {"reasoning_tokens": 666}}}

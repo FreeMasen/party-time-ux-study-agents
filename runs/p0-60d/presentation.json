@@ -1,0 +1,688 @@
+{
+  "deck": {
+    "title": "party-time: The Year One Report",
+    "subtitle": "What happened when twelve friends tried to move the party out of the group chat",
+    "summary": [
+      "The RSVP part worked: two taps, no passwords, and hosts got real lists for the first time.",
+      "But the app never told anyone anything — invites, comments, and RSVP changes were all silent, so the group chat stayed the notification system and the real planning layer.",
+      "Partners were invisible, headcounts were off by a third, and Rosa basically couldn't use it at all.",
+      "The fix list is short and concrete: notifications, a +1 field, self-serve event creation, and a login that remembers you."
+    ],
+    "findings": [
+      {
+        "title": "Rosa was locked out of her own party year",
+        "severity": "high",
+        "detail": "Rosa's browser never kept her signed in, so she re-authenticated every visit and mostly learned about parties from the group chat anyway. Her SUS score was 22.5 — the lowest by far against a group mean of 76 — and she fell back on paper notes and texting friends directly. This is the app failing its least-technical user for the entire year.",
+        "who": [
+          "Rosa"
+        ],
+        "evidence": [
+          {
+            "quote": "The site never remembered me, because my grandson has me use the private browser... I had to sign in fresh every single time, like a stranger at my own door",
+            "who": "Rosa",
+            "verified": true
+          },
+          {
+            "quote": "Party-time never remembered me, dear, but the group chat did... and one learns to lean on the friends, not the buttons.",
+            "who": "Rosa",
+            "verified": true
+          }
+        ]
+      },
+      {
+        "title": "The headcount was never the real headcount — partners were invisible",
+        "severity": "high",
+        "detail": "With no plus-one field, every host undercounted by a third: Maya's app showed 12 going while ~16 attended, and Ben padded bowls for eight invisible maybes. Guests became 'human middleware', texting each host to add their partner, every event, all year — even after named invites became technically possible, hosts didn't do it by default.",
+        "who": [
+          "Maya",
+          "Ben",
+          "Ines",
+          "Priya",
+          "Sofia",
+          "Kenji",
+          "Dev"
+        ],
+        "evidence": [
+          {
+            "quote": "Partners fall through the cracks — Ana never got an invite link for the chili cook-off, so I had to text Ben to count her in his 'partner padding.' She was welcome, just invisible to the app.",
+            "who": "Sofia",
+            "verified": true
+          },
+          {
+            "quote": "No plus-one field. I spent the year as human middleware, texting every host to add Mei.",
+            "who": "Kenji",
+            "verified": true
+          },
+          {
+            "quote": "RSVP'd yes. Mei's in too, so the taco count should include her — the form still has no plus-one field. Manual sync, as usual.",
+            "who": "Kenji",
+            "verified": true
+          }
+        ]
+      },
+      {
+        "title": "Nothing notifies, so the group chat stayed the real app",
+        "severity": "high",
+        "detail": "New invites, RSVP changes, and comments were all silent, so members had to poll the app or rely on people yelling in the chat. Comments had the lowest task rating (3.17); in Dev's test, only 3 of 12 guests saw an event comment and all three saw it via the RSS feed, not the app. Even RSVP flips traveled by text — the app recorded state, the chat did the communicating.",
+        "who": [
+          "Jonah",
+          "Marcus",
+          "Ben",
+          "Priya",
+          "Ines",
+          "Theo",
+          "Dev",
+          "Hannah"
+        ],
+        "evidence": [
+          {
+            "quote": "no text when a new partys up, i only found out cus theo n ben n the chat yelled at me",
+            "who": "Jonah",
+            "verified": true
+          },
+          {
+            "quote": "the invite link came by email. i never read email, wouldve missed it if maya hadnt said something",
+            "who": "Marcus",
+            "verified": true
+          },
+          {
+            "quote": "No notifications when a new invite lands, so it's on me to remember to check",
+            "who": "Priya",
+            "verified": true
+          },
+          {
+            "quote": "RSVP changes are silent: Marcus flipped maybe→yes in the app and I only found out from his text",
+            "who": "Dev",
+            "verified": true
+          }
+        ]
+      },
+      {
+        "title": "Hosts couldn't create their own events — everything bottlenecked through Maya",
+        "severity": "medium",
+        "detail": "Event creation was admin-only with no visible button; hosts discovered the feature by guessing URLs and hitting 403s. Theo waited two days mid-petition for his own Ides of March party, and the invite still wasn't posted by the last day of the study. Maya became a human API, and hosting had the second-lowest task rating (3.4).",
+        "who": [
+          "Theo",
+          "Priya",
+          "Ben",
+          "Dev",
+          "Maya"
+        ],
+        "evidence": [
+          {
+            "quote": "THE 403!! I, the March host, could not create my own Ides of March event — 'you can't plan parties here yet' is a hell of a message to show a guy mid-petition.",
+            "who": "Theo",
+            "verified": true
+          },
+          {
+            "quote": "Only Maya can add events, so hosts end up waiting on her — that's the whole bottleneck",
+            "who": "Priya",
+            "verified": true
+          }
+        ]
+      },
+      {
+        "title": "Maybe-RSVPs only resolved when humans nagged",
+        "severity": "medium",
+        "detail": "The app had no deadline field and no nudge, so maybes sat until friends roasted them in the chat or a host texted for a firm number. Jonah survived on his own phone reminders; Ines, who plans menus by exact headcount, had to demand a number by text. Everyone liked the maybe button — nobody had a lever to close it.",
+        "who": [
+          "Jonah",
+          "Ines",
+          "Maya",
+          "Marcus"
+        ],
+        "evidence": [
+          {
+            "quote": "it dont nudge u — i had to set my own phone reminders or rot on maybe forever",
+            "who": "Jonah",
+            "verified": true
+          },
+          {
+            "quote": "Some kind of 'maybe' nudge toward Jonah and Marcus before the deadline, so I don't have to text them personally every single time.",
+            "who": "Maya",
+            "verified": true
+          }
+        ]
+      },
+      {
+        "title": "The login link is the credential, and it can't be revoked",
+        "severity": "low",
+        "detail": "One shared URL, sent by email and text, is the entire security model — no per-person revocation short of reissuing to all twelve. Nothing leaked this year, but trust in the app rated lowest of the guest-side tasks (3.75), and Kenji flagged it on day one. Emailed links also had a near-zero click rate with partners.",
+        "who": [
+          "Kenji",
+          "Ines",
+          "Hannah"
+        ],
+        "evidence": [
+          {
+            "quote": "The login is the link. Credentials in the URL, shared via email and text, unrevocable without reissuing to all twelve of us. I flagged this on day one.",
+            "who": "Kenji",
+            "verified": true
+          },
+          {
+            "quote": "the front door is MAYA'S EMAIL omg — I had to keep her invite in my inbox forever because that's where my link lives!! give me a login or a bookmark!!",
+            "who": "Hannah",
+            "verified": true
+          }
+        ]
+      }
+    ],
+    "worked": [
+      "RSVPing was two taps and never failed — the RSVP task rated 4.5 out of 5, the highest of any task.",
+      "No passwords meant nobody got locked out except by their own browser settings — access rated 4.33.",
+      "The calendar and RSS feed subscriptions were the quiet MVP: Hannah and Kenji barely opened the app because the parties came to them.",
+      "The going list made hosting real: Ben's morning-of cook-off count matched his notes exactly, and Maya planned a whole 18-person party without her spreadsheet.",
+      "Private comments let Sofia flag her vegan chili without a group announcement — exactly the kind of thing the group chat can't do.",
+      "Past events became a keeper of record — Priya's birthday dinner with all twelve is saved there."
+    ],
+    "recommendations": [
+      {
+        "title": "Notify people where they actually are: text (or email) on new invites, RSVP changes, and comments",
+        "why": "The chat stayed the notification layer because the app was silent on everything (findings 3 and 5).",
+        "effort": "medium"
+      },
+      {
+        "title": "Add a +1 field to the RSVP, and auto-invite partners by default",
+        "why": "The headcount was off by a third all year because partners were invisible (finding 2).",
+        "effort": "small"
+      },
+      {
+        "title": "Give every monthly host create permission automatically, with a visible 'new party' button",
+        "why": "The admin-only gate made Maya a bottleneck and left Theo's invite unposted for weeks (finding 4).",
+        "effort": "small"
+      },
+      {
+        "title": "Fix session persistence and add a printable plain-list event summary",
+        "why": "Rosa re-authenticated every visit and kept a paper shadow system all year (finding 1).",
+        "effort": "medium"
+      },
+      {
+        "title": "Add an RSVP deadline field with a host-side nudge button",
+        "why": "Maybes only resolved when friends nagged in the chat (finding 5).",
+        "effort": "small"
+      },
+      {
+        "title": "Replace the shared link with per-person revocable links",
+        "why": "The credential is a URL that can't be pulled for one person (finding 6).",
+        "effort": "large"
+      }
+    ],
+    "caveats": [
+      "This is twelve people in one friend group — the SUS and NPS numbers are fun but not statistically meaningful.",
+      "The study window effectively covered January and February with four parties; the rest of the year's rotation never got tested.",
+      "I was both the researcher and a participant, I hosted one of the four events, and I found one of the key features by clicking around in my own app — my notes and my survey are both insider data.",
+      "Maya built the app and scored high on usability, so her numbers are hard to treat like everyone else's.",
+      "Partners attended the parties but weren't surveyed, so everything about their experience comes secondhand.",
+      "Several quotes come from Maya, whose hosting experience benefited from being the admin — the hosting scores from everyone else were lower."
+    ],
+    "closing": "The app became the official record while the group chat stayed the party — fix notifications, plus-ones, and Rosa's login, and it might finally get to host."
+  },
+  "numbers": {
+    "participants": 12,
+    "responses": 12,
+    "sus": {
+      "maya": 85.0,
+      "theo": 85.0,
+      "priya": 75.0,
+      "jonah": 75.0,
+      "ines": 75.0,
+      "marcus": 90.0,
+      "sofia": 77.5,
+      "kenji": 82.5,
+      "rosa": 22.5,
+      "ben": 87.5,
+      "hannah": 87.5,
+      "dev": 70.0
+    },
+    "sus_mean": 76.0,
+    "nps": {
+      "maya": 8,
+      "theo": 7,
+      "priya": 5,
+      "jonah": 7,
+      "ines": 7,
+      "marcus": 7,
+      "sofia": 7,
+      "kenji": 7,
+      "rosa": 3,
+      "ben": 7,
+      "hannah": 9,
+      "dev": 7
+    },
+    "nps_score": -8,
+    "promoters": 1,
+    "detractors": 2,
+    "tasks": {
+      "maya": {
+        "notice": 5,
+        "rsvp": 4,
+        "who": 5,
+        "comments": 4,
+        "trust": 4,
+        "access": 4,
+        "host": 4,
+        "changes": 4
+      },
+      "theo": {
+        "notice": 5,
+        "rsvp": 5,
+        "who": 5,
+        "comments": 5,
+        "trust": 4,
+        "access": 5,
+        "host": 2,
+        "changes": null
+      },
+      "priya": {
+        "notice": 3,
+        "rsvp": 5,
+        "who": 4,
+        "comments": 2,
+        "trust": 4,
+        "access": 5,
+        "host": 4,
+        "changes": null
+      },
+      "jonah": {
+        "notice": 4,
+        "rsvp": 5,
+        "who": 3,
+        "comments": 2,
+        "trust": 4,
+        "access": 4,
+        "host": null,
+        "changes": null
+      },
+      "ines": {
+        "notice": 4,
+        "rsvp": 5,
+        "who": 4,
+        "comments": 2,
+        "trust": 4,
+        "access": 5,
+        "host": null,
+        "changes": null
+      },
+      "marcus": {
+        "notice": 4,
+        "rsvp": 5,
+        "who": 4,
+        "comments": 2,
+        "trust": 4,
+        "access": 5,
+        "host": null,
+        "changes": null
+      },
+      "sofia": {
+        "notice": 4,
+        "rsvp": 5,
+        "who": 4,
+        "comments": 5,
+        "trust": 4,
+        "access": 5,
+        "host": null,
+        "changes": null
+      },
+      "kenji": {
+        "notice": 5,
+        "rsvp": 4,
+        "who": 4,
+        "comments": 4,
+        "trust": 2,
+        "access": 5,
+        "host": null,
+        "changes": 4
+      },
+      "rosa": {
+        "notice": 2,
+        "rsvp": 3,
+        "who": 3,
+        "comments": 2,
+        "trust": 3,
+        "access": 1,
+        "host": null,
+        "changes": 4
+      },
+      "ben": {
+        "notice": 2,
+        "rsvp": 4,
+        "who": 5,
+        "comments": 3,
+        "trust": 4,
+        "access": 5,
+        "host": 4,
+        "changes": null
+      },
+      "hannah": {
+        "notice": 5,
+        "rsvp": 5,
+        "who": 4,
+        "comments": 3,
+        "trust": 4,
+        "access": 5,
+        "host": null,
+        "changes": null
+      },
+      "dev": {
+        "notice": 4,
+        "rsvp": 4,
+        "who": 3,
+        "comments": 4,
+        "trust": 4,
+        "access": 3,
+        "host": 3,
+        "changes": null
+      }
+    },
+    "task_means": {
+      "notice": 3.92,
+      "rsvp": 4.5,
+      "who": 4,
+      "comments": 3.17,
+      "trust": 3.75,
+      "access": 4.33,
+      "host": 3.4,
+      "changes": 4
+    },
+    "parties": [
+      {
+        "date": "2027-01-16",
+        "event": "January Get-Together at Maya's",
+        "came": 9,
+        "attended": [
+          "ben",
+          "dev",
+          "hannah",
+          "jonah",
+          "kenji",
+          "marcus",
+          "maya",
+          "rosa",
+          "sofia"
+        ]
+      },
+      {
+        "date": "2027-01-29",
+        "event": "Priya's Birthday Dinner",
+        "came": 10,
+        "attended": [
+          "ben",
+          "hannah",
+          "ines",
+          "jonah",
+          "kenji",
+          "marcus",
+          "maya",
+          "priya",
+          "sofia",
+          "theo"
+        ]
+      },
+      {
+        "date": "2027-02-12",
+        "event": "Dev's Birthday: Game Night + Taco Bar",
+        "came": 9,
+        "attended": [
+          "ben",
+          "dev",
+          "hannah",
+          "ines",
+          "kenji",
+          "marcus",
+          "priya",
+          "sofia",
+          "theo"
+        ]
+      },
+      {
+        "date": "2027-02-20",
+        "event": "February Chili Cook-Off at Ben & Lena's",
+        "came": 7,
+        "attended": [
+          "ben",
+          "dev",
+          "ines",
+          "kenji",
+          "priya",
+          "sofia",
+          "theo"
+        ]
+      }
+    ],
+    "mean_attendance": 8.8,
+    "page_views": 340,
+    "forms": 81,
+    "error_pages": 11,
+    "errors": [
+      {
+        "page": "[404] /events",
+        "who": "maya",
+        "times": 2
+      },
+      {
+        "page": "[404] /new",
+        "who": "priya",
+        "times": 1
+      },
+      {
+        "page": "[404] /create",
+        "who": "priya",
+        "times": 1
+      },
+      {
+        "page": "[403] /events/new",
+        "who": "priya",
+        "times": 1
+      },
+      {
+        "page": "[404] /i/…",
+        "who": "maya",
+        "times": 1
+      },
+      {
+        "page": "[403] /events/new",
+        "who": "dev",
+        "times": 1
+      },
+      {
+        "page": "[404] /new",
+        "who": "ben",
+        "times": 1
+      },
+      {
+        "page": "[404] /events",
+        "who": "rosa",
+        "times": 1
+      },
+      {
+        "page": "[403] /events/new",
+        "who": "theo",
+        "times": 1
+      },
+      {
+        "page": "[404] /survey",
+        "who": "dev",
+        "times": 1
+      }
+    ],
+    "views_by_page": [
+      [
+        "/events",
+        208
+      ],
+      [
+        "/events/N",
+        100
+      ],
+      [
+        "/events/N/invite",
+        7
+      ],
+      [
+        "/events/new",
+        6
+      ],
+      [
+        "/me",
+        5
+      ],
+      [
+        "That address isn't party-time; this browser only opens the party-time site.",
+        3
+      ],
+      [
+        "Form 1 has no field(s) yes; its fields are from, response.",
+        2
+      ],
+      [
+        "/new",
+        2
+      ],
+      [
+        "/feed/…",
+        2
+      ],
+      [
+        "/create",
+        1
+      ],
+      [
+        "/i/…",
+        1
+      ],
+      [
+        "There's no form 0 on this page.",
+        1
+      ]
+    ]
+  },
+  "run": "p0-60d",
+  "from": "2027-01-01",
+  "to": "2027-03-01",
+  "presenter": {
+    "name": "Dev Patel",
+    "job": "UX researcher at a software company"
+  },
+  "people": [
+    {
+      "key": "maya",
+      "first": "Maya",
+      "name": "Maya Lindqvist"
+    },
+    {
+      "key": "theo",
+      "first": "Theo",
+      "name": "Theo Brandt"
+    },
+    {
+      "key": "priya",
+      "first": "Priya",
+      "name": "Priya Raman"
+    },
+    {
+      "key": "jonah",
+      "first": "Jonah",
+      "name": "Jonah Whitfield"
+    },
+    {
+      "key": "ines",
+      "first": "Ines",
+      "name": "Ines Carvalho"
+    },
+    {
+      "key": "marcus",
+      "first": "Marcus",
+      "name": "Marcus Bell"
+    },
+    {
+      "key": "sofia",
+      "first": "Sofia",
+      "name": "Sofia Marchetti"
+    },
+    {
+      "key": "kenji",
+      "first": "Kenji",
+      "name": "Kenji Mori"
+    },
+    {
+      "key": "rosa",
+      "first": "Rosa",
+      "name": "Rosa Delgado"
+    },
+    {
+      "key": "ben",
+      "first": "Ben",
+      "name": "Ben Okoro"
+    },
+    {
+      "key": "hannah",
+      "first": "Hannah",
+      "name": "Hannah Kim"
+    },
+    {
+      "key": "dev",
+      "first": "Dev",
+      "name": "Dev Patel"
+    }
+  ],
+  "tasks": {
+    "notice": "Found out about invitations in time",
+    "rsvp": "RSVPing was quick and easy",
+    "who": "Knew who else was coming",
+    "comments": "Comments worked for asking the host",
+    "trust": "Trust only invited people see events",
+    "access": "Never had trouble getting in",
+    "host": "Hosting was easy",
+    "changes": "Heard about changes in time"
+  },
+  "quotes": [
+    {
+      "who": "maya",
+      "quote": "It replaced my spreadsheet — but it did not, as hoped, replace me."
+    },
+    {
+      "who": "theo",
+      "quote": "Party-time runs a beautiful RSVP board — right up until the moment it tells the designated host he can't plan parties, and then it's the Ides of March all over again."
+    },
+    {
+      "who": "priya",
+      "quote": "It never once lost my yes — I just wish the invites had arrived as reliably as I did."
+    },
+    {
+      "who": "jonah",
+      "quote": "im a maybe guy n this thing still got me to hit yes two whole days early — twice."
+    },
+    {
+      "who": "ines",
+      "quote": "The app knew who was coming; the group chat knew everything else."
+    },
+    {
+      "who": "marcus",
+      "quote": "no password garbage, two taps and youre a yes. even i used it."
+    },
+    {
+      "who": "sofia",
+      "quote": "Two taps for my yes, one quiet comment for the vegan chili, and the calendar did the rest 🌿"
+    },
+    {
+      "who": "kenji",
+      "quote": "No accounts, no tracking, and my RSVPs survived — but the credential is a URL, and the only key exchange that worked was me standing at the kitchen counter."
+    },
+    {
+      "who": "rosa",
+      "quote": "Party-time never remembered me, dear, but the group chat did... and one learns to lean on the friends, not the buttons."
+    },
+    {
+      "who": "ben",
+      "quote": "The going list matched my napkin math perfectly — I just wish the app would tap me on the shoulder when a new party exists instead of me finding out from a text 🌶️"
+    },
+    {
+      "who": "hannah",
+      "quote": "Cute, fast, and my Google Calendar knew about taco night before I did omg 💛"
+    },
+    {
+      "who": "dev",
+      "quote": "The group built a 900-year-old paper authentication system for my birthday because the app can't verify anyone at the door — that's the whole study in one taco night."
+    }
+  ]
+}

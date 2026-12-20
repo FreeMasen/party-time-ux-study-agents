@@ -1,0 +1,17 @@
+{
+  "repo": "/home/rfm/party-study/mashton.party",
+  "binary": ".build/debug/party-time",
+  "out": "runs/speed-flash-low",
+  "days": "5",
+  "window_minutes": "60.0",
+  "model": "glm-5.3-flash",
+  "base_url": "https://api.vultrinference.com/v1",
+  "key_file": "/home/rfm/.config/vultr/inference.key",
+  "temperature": "0.9",
+  "reasoning_effort": "low",
+  "concurrency": "6",
+  "seed": "1",
+  "app_email": "on",
+  "stub": "False",
+  "list_models": "False"
+}

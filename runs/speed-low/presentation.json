@@ -1,0 +1,547 @@
+{
+  "deck": {
+    "title": "party-time: Year One",
+    "subtitle": "What worked, what hurt, and what Maya should fix before next January — by Dev",
+    "summary": [
+      "party-time mostly worked: RSVPs were fast, changes reached people in time, and the group chat got calmer.",
+      "The two big hurts were day-one link chaos (Theo got logged in as three other people) and Rosa's login forgetting her all year because of private mode.",
+      "Planners still did headcounts and plus-one wrangling outside the app — the app tracked yeses but not the human stuff.",
+      "SUS of 75 is above average, but NPS of -33 means nobody would evangelize it; the rough edges are fixable."
+    ],
+    "findings": [
+      {
+        "title": "Magic links logged Theo in as other people — identity and trust broke on day one",
+        "severity": "high",
+        "detail": "Maya's copy-paste slips sent Theo links that opened as Hannah, then Marcus, and one 404'd. He spent a holiday doing tech support, and it made people uneasy about who can see what. Trust and access scored among the lowest task ratings (3.67 and 3.83).",
+        "who": [
+          "Theo",
+          "Hannah",
+          "Marcus",
+          "Maya"
+        ],
+        "evidence": [
+          {
+            "quote": "The first one greeted me as Hannah Kim, the second as Marcus Bell, and one 404'd. Maya sent me so many wrong identities I briefly considered becoming all of them.",
+            "who": "Theo",
+            "verified": true
+          },
+          {
+            "quote": "Guest links are fragile — one copy-paste slip and Theo spent New Year's Day opening parties as Dev, then Hannah, then Marcus",
+            "who": "Maya",
+            "verified": true
+          },
+          {
+            "quote": "Theo getting logged in as me was funny but also yikes?? 🔐",
+            "who": "Hannah",
+            "verified": true
+          }
+        ]
+      },
+      {
+        "title": "The app forgot Rosa every single visit, so she kept using Maya's email as a key all year",
+        "severity": "high",
+        "detail": "Rosa browses in private mode (her grandson's advice), so sessions never persisted. She had to re-find her link from Maya's email every time, once hit a 404 and nearly panicked, and texted Maya so many confirmations that Maya has a folder for her. Her SUS of 25 is the lowest in the group by far.",
+        "who": [
+          "Rosa",
+          "Maya"
+        ],
+        "evidence": [
+          {
+            "quote": "The site forgot me every time because my grandson told me to always use private mode... so I had to go digging for Maya's email with my link again and again.",
+            "who": "Rosa",
+            "verified": true
+          },
+          {
+            "quote": "Rosa's login kept forgetting her; she had to dig the link out of her email every single time",
+            "who": "Maya",
+            "verified": true
+          },
+          {
+            "quote": "One morning I typed the address myself and got a 'Sad Trombone' page instead of the parties. I nearly called Maya in a panic.",
+            "who": "Rosa",
+            "verified": true
+          }
+        ]
+      },
+      {
+        "title": "People who don't check the app miss invitations and changes — the group chat stayed the safety net",
+        "severity": "medium",
+        "detail": "Jonah and Marcus used the app once or twice all year and only found out about parties when someone texted them. The app doesn't push anything, so low-frequency users got nothing from it and hosts still had to chase people manually.",
+        "who": [
+          "Jonah",
+          "Marcus"
+        ],
+        "evidence": [
+          {
+            "quote": "every party i found out about cuz someone texted me, not cuz the app told me",
+            "who": "Jonah",
+            "verified": true
+          },
+          {
+            "quote": "invites would sit there for days before i saw them",
+            "who": "Marcus",
+            "verified": true
+          },
+          {
+            "quote": "the app moved the questions from 'where's the party' to 'my link doesn't work'",
+            "who": "Maya",
+            "verified": true
+          }
+        ]
+      },
+      {
+        "title": "Plus-ones and headcounts still happened outside the app",
+        "severity": "medium",
+        "detail": "There's no plus-one field and no clear confirmed/maybe headcount view, so Ben texted hosts about Lena every party, Sofia kept Priya's headcount in texts, and Ines — a restaurant manager — couldn't get firm numbers. Maya did manual data entry. 'Knew who else was coming' scored 3.83 and comments 3.25.",
+        "who": [
+          "Ben",
+          "Sofia",
+          "Ines",
+          "Priya",
+          "Maya"
+        ],
+        "evidence": [
+          {
+            "quote": "I still ended up texting Maya 'is it ok if Lena comes?' every single time — the app has no obvious spot to just add a plus one",
+            "who": "Ben",
+            "verified": true
+          },
+          {
+            "quote": "For Priya's birthday dinner I still ended up keeping the headcount myself in texts",
+            "who": "Sofia",
+            "verified": true
+          },
+          {
+            "quote": "I want the app to tell me firm headcounts, plus-ones, and maybes without me texting three separate people.",
+            "who": "Ines",
+            "verified": true
+          }
+        ]
+      },
+      {
+        "title": "Signup was a multi-step gauntlet with fragile long URLs",
+        "severity": "medium",
+        "detail": "Day one meant personal link plus calendar subscribe plus feed subscribe, with 64-character hex URLs that fail silently when mistyped. The group coined a catchphrase about it. Even Dev, who clicks everything for fun, typo'd one.",
+        "who": [
+          "Theo",
+          "Kenji",
+          "Dev",
+          "Sofia"
+        ],
+        "evidence": [
+          {
+            "quote": "the link gauntlet lol. personal link + calendar subscribe + feed subscribe = too many steps for one signup",
+            "who": "Dev",
+            "verified": true
+          },
+          {
+            "quote": "Theo, the link gauntlet was character-building.",
+            "who": "Kenji",
+            "verified": true
+          },
+          {
+            "quote": "My first calendar subscribe failed on New Year's Day and I had to retry, which was a slightly wobbly first impression",
+            "who": "Sofia",
+            "verified": true
+          }
+        ]
+      },
+      {
+        "title": "Security is one permanent bearer URL with no revocation",
+        "severity": "low",
+        "detail": "Kenji — a security engineer — noted that anyone holding the URL is you: no revocation, no expiry, no per-event scoping. It also fed the Theo identity mixup. Low stakes for a party app, but worth fixing since the fix is cheap.",
+        "who": [
+          "Kenji",
+          "Hannah"
+        ],
+        "evidence": [
+          {
+            "quote": "Security is one long URL. Anyone who has that URL is me. No revocation, no expiry, no scoping.",
+            "who": "Kenji",
+            "verified": true
+          },
+          {
+            "quote": "the key/link thing made me a little nervous about who can actually see our stuff",
+            "who": "Hannah",
+            "verified": true
+          }
+        ]
+      }
+    ],
+    "worked": [
+      "RSVPing was fast and sticky — the whole group rated it 4.5/5 and yeses carried over through the big brunch reschedule with no re-doing anything.",
+      "Changes reached people in time (4.44/5): the Jan 2 reschedule hit the feed, calendar and event banner at once, and Theo — historically a no-show for changes — showed up.",
+      "Calendar and RSS subscriptions meant people who plan their week in a calendar never had to remember the app existed.",
+      "The group chat got quieter in a good way: fewer planning threads, less scroll archaeology.",
+      "No accounts, no tracking, no ads — the one app this year that didn't treat people as the product."
+    ],
+    "recommendations": [
+      {
+        "title": "Replace magic links with a real login (pick who you are, or a password)",
+        "why": "Fixes the Theo identity mixup, Rosa's forgotten sessions, and Kenji's revocation complaint in one move.",
+        "effort": "large"
+      },
+      {
+        "title": "If links stay, add a regenerate-link button and copy-to-clipboard buttons in the UI",
+        "why": "Maya's copy-paste slips caused the identity chaos, and she currently needs an admin CLI command to fix it.",
+        "effort": "small"
+      },
+      {
+        "title": "Tell people when they've been signed out and how to get back in — in plain language, big print",
+        "why": "Rosa kept Maya's email as a house key all year because the app never explained why it forgot her.",
+        "effort": "small"
+      },
+      {
+        "title": "Add a plus-one field on the RSVP and a shareable headcount view (yeses, maybes, plus-ones, allergies)",
+        "why": "This was the single most-requested feature — Ben, Sofia, Ines, Priya and Maya all did this work outside the app.",
+        "effort": "medium"
+      },
+      {
+        "title": "Send a text or push notification for new invites and time changes",
+        "why": "Jonah and Marcus only heard about parties through the group chat; the app was silent for anyone who didn't check it.",
+        "effort": "medium"
+      },
+      {
+        "title": "Collapse signup into one screen with auto-subscription and human-readable URLs",
+        "why": "The day-one 'link gauntlet' was the year's running joke and cost everyone their first impression.",
+        "effort": "medium"
+      }
+    ],
+    "caveats": [
+      "Everyone's usage was front-loaded in January — most survey answers describe the first weeks, so we know little about how it holds up over a full party season.",
+      "12 people is a small, friendly sample who like Maya and might have softened their criticism.",
+      "Partners and other guests aren't in the study, but their needs (plus-ones, relaying) shaped several findings.",
+      "I was both researcher and participant — I typo'd a subscription URL 'in the name of research' and my own enthusiasm for the app may color how I weighed the evidence.",
+      "The app's analytics only recorded 45 page views total, so the usage numbers mostly come from what people told me, not what the app measured."
+    ],
+    "closing": "The hard part — RSVP once and never think about it again — you already nailed, Maya; year two is just about making everyone feel as confident as Priya did on day one."
+  },
+  "numbers": {
+    "participants": 12,
+    "responses": 12,
+    "sus": {
+      "maya": 75.0,
+      "theo": 57.5,
+      "priya": 95.0,
+      "jonah": 70.0,
+      "ines": 85.0,
+      "marcus": 65.0,
+      "sofia": 90.0,
+      "kenji": 80.0,
+      "rosa": 25.0,
+      "ben": 90.0,
+      "hannah": 95.0,
+      "dev": 72.5
+    },
+    "sus_mean": 75.0,
+    "nps": {
+      "maya": 8,
+      "theo": 6,
+      "priya": 8,
+      "jonah": 6,
+      "ines": 8,
+      "marcus": 4,
+      "sofia": 8,
+      "kenji": 7,
+      "rosa": 5,
+      "ben": 8,
+      "hannah": 8,
+      "dev": 8
+    },
+    "nps_score": -33,
+    "promoters": 0,
+    "detractors": 4,
+    "tasks": {
+      "maya": {
+        "notice": 5,
+        "rsvp": 5,
+        "who": 5,
+        "comments": 4,
+        "trust": 4,
+        "access": 3,
+        "host": 3,
+        "changes": 4
+      },
+      "theo": {
+        "notice": 5,
+        "rsvp": 3,
+        "who": 4,
+        "comments": 4,
+        "trust": 3,
+        "access": 1,
+        "host": null,
+        "changes": 5
+      },
+      "priya": {
+        "notice": 4,
+        "rsvp": 5,
+        "who": 3,
+        "comments": 3,
+        "trust": 4,
+        "access": 5,
+        "host": 4,
+        "changes": 5
+      },
+      "jonah": {
+        "notice": 4,
+        "rsvp": 4,
+        "who": 3,
+        "comments": 2,
+        "trust": 4,
+        "access": 4,
+        "host": null,
+        "changes": null
+      },
+      "ines": {
+        "notice": 5,
+        "rsvp": 5,
+        "who": 4,
+        "comments": 3,
+        "trust": 4,
+        "access": 5,
+        "host": null,
+        "changes": null
+      },
+      "marcus": {
+        "notice": 2,
+        "rsvp": 4,
+        "who": 3,
+        "comments": 2,
+        "trust": 3,
+        "access": 4,
+        "host": null,
+        "changes": null
+      },
+      "sofia": {
+        "notice": 4,
+        "rsvp": 5,
+        "who": 4,
+        "comments": 3,
+        "trust": 4,
+        "access": 5,
+        "host": 4,
+        "changes": 4
+      },
+      "kenji": {
+        "notice": 5,
+        "rsvp": 5,
+        "who": 4,
+        "comments": 3,
+        "trust": 3,
+        "access": 5,
+        "host": null,
+        "changes": 4
+      },
+      "rosa": {
+        "notice": 4,
+        "rsvp": 3,
+        "who": 4,
+        "comments": 3,
+        "trust": 4,
+        "access": 2,
+        "host": null,
+        "changes": 4
+      },
+      "ben": {
+        "notice": 5,
+        "rsvp": 5,
+        "who": 4,
+        "comments": 4,
+        "trust": 4,
+        "access": 5,
+        "host": 4,
+        "changes": 4
+      },
+      "hannah": {
+        "notice": 5,
+        "rsvp": 5,
+        "who": 4,
+        "comments": 4,
+        "trust": 3,
+        "access": 3,
+        "host": 4,
+        "changes": 5
+      },
+      "dev": {
+        "notice": 4,
+        "rsvp": 5,
+        "who": 4,
+        "comments": 4,
+        "trust": 4,
+        "access": 4,
+        "host": null,
+        "changes": 5
+      }
+    },
+    "task_means": {
+      "notice": 4.33,
+      "rsvp": 4.5,
+      "who": 3.83,
+      "comments": 3.25,
+      "trust": 3.67,
+      "access": 3.83,
+      "host": 3.8,
+      "changes": 4.44
+    },
+    "parties": [],
+    "mean_attendance": null,
+    "page_views": 45,
+    "forms": 13,
+    "error_pages": 2,
+    "errors": [
+      {
+        "page": "[404] /i/…oe0cc7b5e93f5",
+        "who": "theo",
+        "times": 1
+      },
+      {
+        "page": "[404] /events",
+        "who": "rosa",
+        "times": 1
+      }
+    ],
+    "views_by_page": [
+      [
+        "/events",
+        43
+      ],
+      [
+        "That address isn't party-time; this browser only opens the party-time site.",
+        1
+      ],
+      [
+        "/i/…oe0cc7b5e93f5",
+        1
+      ]
+    ]
+  },
+  "run": "speed-low",
+  "from": "2027-01-01",
+  "to": "2027-01-04",
+  "presenter": {
+    "name": "Dev Patel",
+    "job": "UX researcher at a software company"
+  },
+  "people": [
+    {
+      "key": "maya",
+      "first": "Maya",
+      "name": "Maya Lindqvist"
+    },
+    {
+      "key": "theo",
+      "first": "Theo",
+      "name": "Theo Brandt"
+    },
+    {
+      "key": "priya",
+      "first": "Priya",
+      "name": "Priya Raman"
+    },
+    {
+      "key": "jonah",
+      "first": "Jonah",
+      "name": "Jonah Whitfield"
+    },
+    {
+      "key": "ines",
+      "first": "Ines",
+      "name": "Ines Carvalho"
+    },
+    {
+      "key": "marcus",
+      "first": "Marcus",
+      "name": "Marcus Bell"
+    },
+    {
+      "key": "sofia",
+      "first": "Sofia",
+      "name": "Sofia Marchetti"
+    },
+    {
+      "key": "kenji",
+      "first": "Kenji",
+      "name": "Kenji Mori"
+    },
+    {
+      "key": "rosa",
+      "first": "Rosa",
+      "name": "Rosa Delgado"
+    },
+    {
+      "key": "ben",
+      "first": "Ben",
+      "name": "Ben Okoro"
+    },
+    {
+      "key": "hannah",
+      "first": "Hannah",
+      "name": "Hannah Kim"
+    },
+    {
+      "key": "dev",
+      "first": "Dev",
+      "name": "Dev Patel"
+    }
+  ],
+  "tasks": {
+    "notice": "Found out about invitations in time",
+    "rsvp": "RSVPing was quick and easy",
+    "who": "Knew who else was coming",
+    "comments": "Comments worked for asking the host",
+    "trust": "Trust only invited people see events",
+    "access": "Never had trouble getting in",
+    "host": "Hosting was easy",
+    "changes": "Heard about changes in time"
+  },
+  "quotes": [
+    {
+      "who": "maya",
+      "quote": "The app didn't stop me being the group's help desk — it just gave the help desk a nicer ticketing system."
+    },
+    {
+      "who": "theo",
+      "quote": "The app works great once it stops insisting you're three other people first."
+    },
+    {
+      "who": "priya",
+      "quote": "It did the one thing I needed — quick RSVPs, no drama — and stayed out of the way the rest of the time."
+    },
+    {
+      "who": "jonah",
+      "quote": "i clicked maybe and it just worked, which is the most i ask from any app lol"
+    },
+    {
+      "who": "ines",
+      "quote": "I RSVP'd for two people with allergies noted in less time than it takes to type a text — now just show me the headcount."
+    },
+    {
+      "who": "marcus",
+      "quote": "It's fine. I said maybe once and that's the most commitment anyone's getting out of me."
+    },
+    {
+      "who": "sofia",
+      "quote": "It handles dates and yes/no beautifully — it's the quiet conversations, the food requests and plus-ones, that still happen over text."
+    },
+    {
+      "who": "kenji",
+      "quote": "It did one thing well and spied on no one; now if it would let me revoke a URL, we could be friends."
+    },
+    {
+      "who": "rosa",
+      "quote": "The parties appeared on my calendar like magic — but the app forgot me every single time, and I had to keep Maya's email like a house key."
+    },
+    {
+      "who": "ben",
+      "quote": "Two taps to RSVP and my yes even survived the brunch switcheroo — now if it could just ask 'is it ok if Lena comes?' for me, it'd be perfect."
+    },
+    {
+      "who": "hannah",
+      "quote": "It's clean, it's cute, and every party just quietly appears in my calendar — which, for a sentimental mess like me, is everything 💕"
+    },
+    {
+      "who": "dev",
+      "quote": "It did the hardest thing right — I RSVP'd once and never had to think about it again — it just made me earn it on signup day."
+    }
+  ]
+}

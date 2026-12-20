@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>party-time: three months, twelve friends, one server</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* A 1280×720 stage, scaled to fit the window. Every number on it comes from the run's data. */
+:root {
+  --bg: #fbfafc; --surface: #f1eef7; --ink: #1d1b2e; --muted: #5d5873; --line: #dcd7e8;
+  --accent: #5b3fd1; --accent-soft: #e6e0fb; --good: #1f7a55; --mid: #a0660b; --bad: #b4233c;
+  --room: #16141f;
+  --display: "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+  --body: "Inter", system-ui, -apple-system, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--room); overflow: hidden; }
+body { font-family: var(--body); color: var(--ink); }
+.viewport { position: fixed; inset: 0; display: grid; place-items: center; }
+.stage { width: 1280px; height: 720px; position: relative; transform-origin: center; flex: none; }
+.slide { position: absolute; inset: 0; background: var(--bg); border-radius: 6px; overflow: hidden;
+         padding: 64px 80px 72px; display: none; flex-direction: column; gap: 22px; font-size: calc(22px * var(--fs, 1)); }
+.slide.on { display: flex; }
+.slide::after { content: attr(data-foot); position: absolute; left: 80px; right: 80px; bottom: 26px;
+                font: 500 13px var(--mono); color: var(--muted); display: flex; letter-spacing: .02em; }
+.num { position: absolute; right: 80px; bottom: 26px; font: 600 13px var(--mono); color: var(--muted); }
+h1, h2, h3 { font-family: var(--display); margin: 0; line-height: 1.08; text-wrap: balance; letter-spacing: -0.01em; }
+h1 { font-size: 72px; font-weight: 800; }
+h2 { font-size: calc(44px * var(--fs, 1)); font-weight: 700; }
+h3 { font-size: calc(26px * var(--fs, 1)); font-weight: 700; }
+p { margin: 0; line-height: 1.45; }
+.eyebrow { font: 600 14px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+.muted { color: var(--muted); }
+
+/* title */
+.slide.title { background: var(--ink); color: #f4f1ff; justify-content: flex-end; padding-bottom: 96px; }
+.slide.title .eyebrow { color: #b6a8ff; }
+.slide.title .sub { font-size: 28px; color: #c9c3e0; max-width: 900px; }
+.slide.title .by { font: 500 16px var(--mono); color: #a39dba; margin-top: 18px; }
+.slide.title::before { content: ""; position: absolute; right: -120px; top: -120px; width: 560px; height: 560px;
+  border-radius: 50%; background: radial-gradient(circle, #5b3fd1 0%, #5b3fd100 70%); opacity: .8; }
+
+/* short version */
+.tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1px; background: var(--line);
+         border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.tile { background: var(--bg); padding: 18px 20px; display: grid; gap: 4px; }
+.tile b { font: 700 44px/1 var(--display); font-variant-numeric: tabular-nums; }
+.tile span { font-size: 15px; color: var(--muted); }
+.bullets { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.bullets li { padding-left: 30px; position: relative; line-height: 1.4; }
+.bullets li::before { content: ""; position: absolute; left: 4px; top: .55em; width: 10px; height: 10px; border-radius: 3px; background: var(--accent); }
+
+/* charts */
+.chart { display: grid; align-content: start; gap: calc(12px * var(--fs, 1)); }
+.row { display: grid; grid-template-columns: 110px 1fr 64px; gap: 16px; align-items: center; font-size: calc(17px * var(--fs, 1)); }
+.track { position: relative; height: 18px; background: var(--surface); border-radius: 99px; }
+.fill { position: absolute; inset: 0 auto 0 0; border-radius: 99px; }
+.good { background: var(--good); } .mid { background: var(--mid); } .bad { background: var(--bad); }
+.val { font: 600 16px var(--mono); text-align: right; font-variant-numeric: tabular-nums; }
+.bench { position: absolute; top: -6px; bottom: -6px; border-left: 2px dashed var(--muted); }
+.bench-label { font: 500 13px var(--mono); color: var(--muted); }
+.heat { border-collapse: separate; border-spacing: calc(4px * var(--fs, 1)); font-size: 15px; width: 100%; table-layout: fixed; }
+.heat th { font: 600 12px/1.2 var(--mono); color: var(--muted); text-align: center; vertical-align: bottom; padding-bottom: 4px; }
+.heat th:first-child { width: 96px; }
+.heat td { text-align: center; height: calc(34px * var(--fs, 1)); border-radius: 6px; font: 600 calc(15px * var(--fs, 1)) var(--mono); }
+.heat td.name { text-align: left; font: 500 calc(15px * var(--fs, 1)) var(--body); color: var(--ink); }
+.heat tr.mean td { border-top: 2px solid var(--ink); background: none !important; color: var(--ink); }
+.c1 { background: #f3c2c9; } .c2 { background: #f7dcc4; } .c3 { background: #efe8d0; } .c4 { background: #cfe8d9; } .c5 { background: #a9d9bd; } .cn { background: var(--surface); color: var(--muted); }
+.nps { display: grid; grid-template-columns: repeat(11, 1fr); gap: 10px; align-items: end; height: 300px; margin-top: 10px; }
+.nps div { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; height: 100%; font: 600 15px var(--mono); }
+.nps i { width: 100%; border-radius: 6px 6px 0 0; display: block; min-height: 3px; }
+.nps small { color: var(--muted); font: 500 14px var(--mono); }
+.split { display: grid; grid-template-columns: 1.4fr 1fr; gap: 48px; flex: 1; min-height: 0; }
+.big { font: 800 120px/1 var(--display); letter-spacing: -0.03em; }
+
+/* findings */
+.sev { display: inline-block; font: 600 13px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase;
+       padding: 6px 9px; border-radius: 5px; border: 1.5px solid currentColor; }
+.sev.high { color: var(--bad); } .sev.medium { color: var(--mid); } .sev.low { color: var(--good); }
+.finding-top { display: flex; gap: 14px; align-items: center; }
+.detail { font-size: calc(23px * var(--fs, 1)); max-width: 1020px; }
+.quotes { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+.quote { background: var(--surface); border-radius: 12px; padding: 16px 20px; display: grid; gap: 8px; align-content: start; }
+.quote p { font-size: calc(18px * var(--fs, 1)); line-height: 1.4; }
+.quote.verified p::before { content: "“"; } .quote.verified p::after { content: "”"; }
+.quote.para p { font-style: italic; color: var(--muted); }
+.quote cite { font: 600 13px var(--mono); font-style: normal; color: var(--accent); }
+.quote cite em { color: var(--muted); font-style: normal; font-weight: 400; }
+.who { display: flex; gap: 6px; flex-wrap: wrap; }
+.who span { font: 500 13px var(--mono); padding: 4px 9px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); }
+
+/* lists */
+.cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+.card { border: 1.5px solid var(--line); border-radius: 12px; padding: 16px 20px; display: grid; gap: 6px; align-content: start; }
+.card b { font-size: calc(20px * var(--fs, 1)); font-weight: 600; line-height: 1.3; }
+.card span { font-size: calc(16px * var(--fs, 1)); color: var(--muted); line-height: 1.4; }
+.effort { font: 600 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.checks { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 14px 40px; }
+.checks li { padding-left: 34px; position: relative; line-height: 1.4; font-size: calc(20px * var(--fs, 1)); }
+.checks li::before { content: "✓"; position: absolute; left: 0; top: -2px; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--good); color: #fff; font: 700 14px/24px var(--body); text-align: center; }
+.caveats li::before { content: "!"; background: var(--mid); }
+.wall { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.slide.end { background: var(--accent); color: #fff; justify-content: center; }
+.slide.end h2 { font-size: 56px; max-width: 1000px; }
+.slide.end .eyebrow { color: #e3dcff; }
+
+/* controls */
+.controls { position: fixed; left: 50%; bottom: 14px; translate: -50% 0; display: flex; gap: 8px; align-items: center;
+            font: 500 13px var(--mono); color: #a39dba; opacity: .35; transition: opacity .2s; }
+.controls:hover { opacity: 1; }
+.controls button { background: #ffffff14; color: #e8e4f5; border: 0; border-radius: 8px; padding: 6px 12px; font: inherit; cursor: pointer; }
+.progress { position: fixed; left: 0; top: 0; height: 3px; background: var(--accent); transition: width .2s; }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="viewport"><div class="stage" id="stage"></div></div>
+<div class="controls"><button id="prev" aria-label="Previous slide">←</button><span id="count"></span><button id="next" aria-label="Next slide">→</button></div>
+<script id="deck-data" type="application/json">{"deck": {"title": "party-time: three months, twelve friends, one server", "subtitle": "What worked, what bit us, and what to build next — the Usual Suspects UX study, Jan–Mar 2027", "summary": ["The headline: it worked. Party planning moved out of the group chat and onto the party pages, and it stayed there even after the study ended — Sofia's garden party went up before March 31.", "SUS is 79 (good), but the average hides Rosa at 35, who fought the sign-in link every single visit.", "The worst thing the app does is stay quiet: comments get silently eaten by shifting forms, hosts and the admin never hear about questions waiting for them, and the feed is hours behind.", "The best thing it does is give plans one home: the bring list ended duplicate dishes, and the comments became the actual venue — hype, day-of ops, and post-party thanks all live there now.", "Fix notifications and the comment form first; everything else is polish."], "findings": [{"title": "The comment form silently eats people's words", "severity": "high", "detail": "Forms on an event page are numbered by position, so when the page changes (new comments, new bring-list rows), the numbers shift and a submit can hit the wrong form or bounce with no clear feedback. At least six people lost or nearly lost comments this way, and several didn't know whether their post had gone through.", "who": ["Priya", "Hannah", "Ben", "Sofia", "Ines", "Rosa", "Maya", "Dev"], "evidence": [{"quote": "I twice tried to post a comment through the wrong form and it silently did nothing — the first time I genuinely didn't know if it had posted", "who": "Priya", "verified": true}, {"quote": "twice I tried posting a comment through the wrong form and it silently sent NOTHING — Priya's birthday and Ben's cook-off both ate my first drafts before I redid them right 😤", "who": "Hannah", "verified": true}, {"quote": "I once posted a comment using the wrong form and it silently didn't send. Had to redo it. Not the end of the world but I double-check every time now.", "who": "Ben", "verified": true}, {"quote": "The forms did try to trick me once or twice, renumbering themselves like a mischievous pupil", "who": "Rosa", "verified": true}]}, {"title": "The app never comes to get you, so questions sit unanswered for days", "severity": "high", "detail": "There is no reliable nudge: the RSS feed ran anywhere from 45 minutes to 11+ hours behind (measured 13 times), emails go unread by some, and neither hosts nor the admin get alerts. Guest questions to hosts sat for days, host requests sat unnoticed in Maya's admin queue, and several people only ever opened the app because a friend texted them first.", "who": ["Jonah", "Maya", "Ines", "Theo", "Hannah", "Dev", "Rosa"], "evidence": [{"quote": "the app never once came n got me — every single time i opened it was bc theo or maya texted me first", "who": "Jonah", "verified": true}, {"quote": "Host requests sat SILENTLY in my admin queue with zero notification — no email, no nudge, nothing. Theo's request sat unnoticed for eleven hours because I happened to be away from the CLI.", "who": "Maya", "verified": true}, {"quote": "it emails u n i have never once read an email in my life, sorry to the emails", "who": "Jonah", "verified": true}, {"quote": "Dev's party-page comments reached my phone as texts TWELVE HOURS late, my carrier pigeons are committed but slow 😂", "who": "Hannah", "verified": true}, {"quote": "The feed truncates long comments. Anything past a few lines arrives clipped and I open the page to finish it.", "who": "Kenji", "verified": true}]}, {"title": "For some people, just getting in is a chore every single time", "severity": "high", "detail": "The sign-in link is the whole login, so a browser that forgets you means fetching the email link again, and a broken or undelivered link means you're locked out entirely. This cost the group the first week of January, left Rosa with the lowest usability score of the study, and meant Sofia had to text Rosa manually to make sure her invite found her.", "who": ["Rosa", "Ben", "Sofia", "Hannah"], "evidence": [{"quote": "My browser forgets me every single time, so I had to open Maya's email link all over again before I could see anything... it was a chore, but I managed", "who": "Rosa", "verified": true}, {"quote": "The sign-in link was broken at the start — took a Maya fix before any of us could get in.", "who": "Ben", "verified": true}, {"quote": "Rosa's invite seems to have wandered off somewhere — I had to text her myself to make sure it found her, which is exactly the errand the app was meant to save me.", "who": "Sofia", "verified": true}, {"quote": "no login that I ever saw — I just… open links?? I trust Maya with my whole heart but a cute little login would make me feel fancier AND safer", "who": "Hannah", "verified": true}]}, {"title": "Hosts can't trust the headcount the app gives them", "severity": "medium", "detail": "Partners invited individually also appear as plus-ones, creating duplicate rows and inflated 'still to reply' counts; enthusiastic commenters never click the RSVP form; plus-ones are names with no dietary or allergy info; and there's no running total, so the person cooking does the math by hand. Hosts end up cross-referencing by hand and chasing people who already answered.", "who": ["Ines", "Dev", "Sofia", "Ben", "Maya"], "evidence": [{"quote": "Plus-ones are a name and a number, nothing else. I had to text Sofia AND Priya separately to find out if Lena, Ana and Olu could eat wheat and honey before I baked. The app did everything except the one thing a headcount is for.", "who": "Ines", "verified": true}, {"quote": "No running total on the page — '11 going + 6 guests = 17 mouths' was math I did myself, every single time.", "who": "Ines", "verified": true}, {"quote": "Ana isn't in the study, so to the app she's invisible — I couldn't message her through it, and everything about her went back to regular texts anyway.", "who": "Sofia", "verified": true}, {"quote": "Lena and I are in — and Maya, is it ok if Lena comes? 😄 (I know, I know, partners welcome as always — just checking!)", "who": "Ben", "verified": false}]}, {"title": "The admin side runs blind, so hosting power and bugs bottleneck on Maya", "severity": "medium", "detail": "Becoming a host requires finding a buried 'ask to host' form, waiting on silent approval, and the admin has no notifications, no reminder logs, and no way to see what's waiting. Maya ended up approving everyone as a host just so the queue stopped being a bottleneck — the single point of failure is a person, not the app.", "who": ["Maya", "Dev", "Theo"], "evidence": [{"quote": "The admin CLI has no reminder or alert visibility at all. I only knew things needed attention by going digging, which defeats the point.", "who": "Maya", "verified": true}, {"quote": "I ended up approving host powers for everyone just so the queue stops being a bottleneck.", "who": "Maya", "verified": true}, {"quote": "Host requests sat SILENTLY in my admin queue with zero notification", "who": "Maya", "verified": true}, {"quote": "I checked, and the admin CLI has no way to see reminders at all — no logs, no list, nothing.", "who": "Maya", "verified": true}]}, {"title": "The link is the whole security model, and trust scores show people feel it", "severity": "medium", "detail": "Trust that only invited people can see events was the lowest-rated task in the study (3.92 of 5). Event links act as bearer tokens — forward one email and the guest list travels with it — with no revocation path, which our security engineer flagged repeatedly while everyone else mostly trusted Maya.", "who": ["Kenji", "Hannah", "Maya", "Sofia"], "evidence": [{"quote": "The link is the login, and the link is a bearer token. Forward one email and the guest list travels with it. No revocation path that I found.", "who": "Kenji", "verified": true}, {"quote": "It's a bearer token with a party at the end of it — no accounts, no tracking, and I mean that mostly as a compliment.", "who": "Kenji", "verified": true}, {"quote": "Invite-only and quiet. No ads, no algorithm, no randos — Maya runs a tight server.", "who": "Ines", "verified": true}]}], "worked": ["The bring list ended duplicate dishes all winter — Maya's toppings board had zero duplicates, and guests self-organized into distinct corners with no host arbitration.", "The comments became the venue: planning, day-of logistics, live dispatches during the party, and post-party thanks all lived on the event pages while the group chat went quiet about parties.", "RSVPing was fast and easy (rated 4.75 of 5) — plus-ones by name and the maybe button fit how people actually behave.", "The calendar subscription and the private RSVP host-note both worked exactly as designed, and Sofia used the host-note to mention being vegan quietly instead of announcing it.", "Age was no barrier: Rosa, 61, used every surface the app offers in a single morning — RSVP, private note, comment, and bring-list claim — unprompted.", "Adoption outlived the study: Sofia's garden party went up the day before the study ended, and she asked guests to bring questions to the page, not the chat.", "The no-account, no-tracking design earned real affection — people liked that the server is Maya's and the data is ours."], "recommendations": [{"title": "Give every form a stable ID and confirm successful comments", "why": "Shifting form numbers silently ate comments for at least six people — the single most-complained-about bug.", "effort": "small"}, {"title": "Add real notifications: an email/text when someone comments on your party, asks you a question, or requests host powers", "why": "Questions sat unanswered for days and host requests went unnoticed because nothing nudges anyone.", "effort": "medium"}, {"title": "Let the app remember you — a persistent sign-in cookie or a saved link, with bigger buttons and plainer words", "why": "Rosa scored 35 on usability mostly because she had to fetch her email link every single visit.", "effort": "small"}, {"title": "Fix the guest list: dedupe partners who are both invited and named as plus-ones, add a visible RSVP list, and a running headcount total", "why": "Hosts did headcount math by hand and chased people who had already answered via plus-ones.", "effort": "medium"}, {"title": "Add dietary and allergy notes to plus-ones, and give partners a light-weight place in the app", "why": "Ines had to run her allergy census through three separate texts because plus-ones are just names.", "effort": "medium"}, {"title": "Improve the feed: full comment text, excerpts, grouping by event — and make event links revocable", "why": "The feed was hours behind and clipped, and Kenji flagged the link-as-credential risk that matched the study's lowest trust score.", "effort": "medium"}], "caveats": ["This is twelve people who already like each other in one friend group — a group this chatty and joke-heavy may adopt any shared space enthusiastically, so results may not generalize.", "I was both the researcher and a participant: I hosted a party, posted ~90 comments, and am friends with the person who built the app, so my observations and enthusiasm come from inside the fishbowl.", "Maya was builder, admin, and participant at once — her survey is honest but she is the least neutral person in the study, and server-side behavior (like reminder logs) couldn't be verified independently.", "The feed-lag timings in my field notes are off by roughly half an hour because the server clock runs about 25–30 minutes fast — I've flagged the clock skew to Maya as a bug, but it means my lag series is approximate.", "Survey answers are self-reported after the fact; some events (like Kenji's 'wrong reminder,' which turned out to be his own phone) were misremembered until users audited themselves.", "Attendance and page-view numbers come from the app's own analytics, which logged some errors and odd pages, so the usage numbers are directionally right but not precise."], "closing": "The comments became the venue, the group chat got to be a group chat again, and the one thing everyone asked for is the same one: make the app speak up — build the notifications, and we'll keep the parties coming."}, "numbers": {"participants": 12, "responses": 12, "sus": {"maya": 75.0, "theo": 100.0, "priya": 75.0, "jonah": 77.5, "ines": 90.0, "marcus": 70.0, "sofia": 77.5, "kenji": 85.0, "rosa": 35.0, "ben": 77.5, "hannah": 92.5, "dev": 92.5}, "sus_mean": 79.0, "nps": {"maya": 7, "theo": 9, "priya": 8, "jonah": 7, "ines": 8, "marcus": 6, "sofia": 8, "kenji": 7, "rosa": 6, "ben": 8, "hannah": 9, "dev": 9}, "nps_score": 8, "promoters": 3, "detractors": 2, "tasks": {"maya": {"notice": 4, "rsvp": 5, "who": 4, "comments": 5, "trust": 4, "access": 5, "host": 3, "changes": null}, "theo": {"notice": 5, "rsvp": 5, "who": 5, "comments": 5, "trust": 4, "access": 5, "host": 5, "changes": 4}, "priya": {"notice": 5, "rsvp": 5, "who": 5, "comments": 4, "trust": 4, "access": 5, "host": null, "changes": null}, "jonah": {"notice": 4, "rsvp": 5, "who": 4, "comments": 4, "trust": 4, "access": 5, "host": null, "changes": null}, "ines": {"notice": 5, "rsvp": 5, "who": 5, "comments": 5, "trust": 4, "access": 5, "host": null, "changes": null}, "marcus": {"notice": 4, "rsvp": 4, "who": 4, "comments": 3, "trust": 4, "access": 4, "host": null, "changes": null}, "sofia": {"notice": 5, "rsvp": 5, "who": 4, "comments": 4, "trust": 4, "access": 4, "host": 4, "changes": null}, "kenji": {"notice": 5, "rsvp": 4, "who": 4, "comments": 5, "trust": 3, "access": 5, "host": null, "changes": null}, "rosa": {"notice": 4, "rsvp": 4, "who": 4, "comments": 5, "trust": 4, "access": 2, "host": null, "changes": null}, "ben": {"notice": 5, "rsvp": 5, "who": 5, "comments": 5, "trust": 4, "access": 3, "host": null, "changes": null}, "hannah": {"notice": 5, "rsvp": 5, "who": 5, "comments": 5, "trust": 4, "access": 5, "host": null, "changes": null}, "dev": {"notice": 5, "rsvp": 5, "who": 5, "comments": 5, "trust": 4, "access": 5, "host": null, "changes": 4}}, "task_means": {"notice": 4.67, "rsvp": 4.75, "who": 4.5, "comments": 4.58, "trust": 3.92, "access": 4.42, "host": 4, "changes": 4}, "parties": [{"date": "2027-01-16", "event": "Maya's New Year Party", "came": 10, "attended": ["ben", "dev", "hannah", "ines", "jonah", "kenji", "maya", "priya", "sofia", "theo"]}, {"date": "2027-01-30", "event": "Priya's Birthday Dinner", "came": 7, "attended": ["ben", "hannah", "ines", "jonah", "priya", "sofia", "theo"]}, {"date": "2027-02-13", "event": "Dev's Birthday Pizza Party 🍕", "came": 10, "attended": ["ben", "dev", "hannah", "ines", "jonah", "kenji", "priya", "rosa", "sofia", "theo"]}, {"date": "2027-02-20", "event": "Ben's Chili Cook-Off 🌶️", "came": 11, "attended": ["ben", "dev", "hannah", "ines", "jonah", "kenji", "marcus", "maya", "priya", "sofia", "theo"]}, {"date": "2027-03-14", "event": "Maya's Birthday Soup Party 🎂", "came": 10, "attended": ["ben", "dev", "hannah", "ines", "jonah", "kenji", "maya", "priya", "rosa", "sofia"]}, {"date": "2027-03-27", "event": "Theo's Ides of March Toga Party 🏛️", "came": 9, "attended": ["ben", "dev", "hannah", "ines", "jonah", "kenji", "priya", "sofia", "theo"]}], "mean_attendance": 9.5, "page_views": 1478, "forms": 626, "error_pages": 23, "errors": [{"page": "[404] /survey", "who": "ben", "times": 5}, {"page": "[404] /survey", "who": "dev", "times": 4}, {"page": "[404] /survey", "who": "sofia", "times": 3}, {"page": "[404] /survey", "who": "maya", "times": 3}, {"page": "[404] /feed/…", "who": "kenji", "times": 2}, {"page": "[403] /events/new", "who": "priya", "times": 1}, {"page": "[422] /events/2/invite", "who": "priya", "times": 1}, {"page": "[404] /study", "who": "dev", "times": 1}, {"page": "[404] /survey", "who": "kenji", "times": 1}, {"page": "[404] /survey", "who": "hannah", "times": 1}, {"page": "[404] /survey", "who": "ines", "times": 1}], "views_by_page": [["/events/N", 1209], ["/events", 148], ["(Nothing was sent: form 4 has no field 'content'. The form with those fields is form 6 (button 'Post comment'): form numbers follow the page, and change when it does. Here's form 4 as it is:)", 20], ["/survey", 18], ["/me", 13], ["(Nothing was sent: form 4 has no field 'content', 'private'. The form with those fields is form 6 (button 'Post comment'): form numbers follow the page, and change when it does. Here's form 4 as it is:)", 12], ["/feed/…", 11], ["/events/new", 9], ["That address isn't party-time; this browser only opens the party-time site.", 9], ["/events/N/invite", 7], ["(Nothing was sent: form 1 has no field 'yes'. Here's form 1 as it is:)", 5], ["/events/N/edit", 2]]}, "run": "trial-3m", "from": "2027-01-01", "to": "2027-03-31", "presenter": {"name": "Dev Patel", "job": "UX researcher at a software company"}, "people": [{"key": "maya", "first": "Maya", "name": "Maya Lindqvist"}, {"key": "theo", "first": "Theo", "name": "Theo Brandt"}, {"key": "priya", "first": "Priya", "name": "Priya Raman"}, {"key": "jonah", "first": "Jonah", "name": "Jonah Whitfield"}, {"key": "ines", "first": "Ines", "name": "Ines Carvalho"}, {"key": "marcus", "first": "Marcus", "name": "Marcus Bell"}, {"key": "sofia", "first": "Sofia", "name": "Sofia Marchetti"}, {"key": "kenji", "first": "Kenji", "name": "Kenji Mori"}, {"key": "rosa", "first": "Rosa", "name": "Rosa Delgado"}, {"key": "ben", "first": "Ben", "name": "Ben Okoro"}, {"key": "hannah", "first": "Hannah", "name": "Hannah Kim"}, {"key": "dev", "first": "Dev", "name": "Dev Patel"}], "tasks": {"notice": "Found out about invitations in time", "rsvp": "RSVPing was quick and easy", "who": "Knew who else was coming", "comments": "Comments worked for asking the host", "trust": "Trust only invited people see events", "access": "Never had trouble getting in", "host": "Hosting was easy", "changes": "Heard about changes in time"}, "quotes": [{"who": "maya", "quote": "The party pages gave our plans one home — but the admin queue never once told me someone was waiting, and an app that stays silent gets blamed for everything."}, {"who": "theo", "quote": "Eighty comments in three months — I came for the party planning and stayed to run a full Roman Senate out of the comments section."}, {"who": "priya", "quote": "The bringing list filled up so nicely that I never once worried we'd end up with five guacs and no cups."}, {"who": "jonah", "quote": "the maybe button is the first piece of tech that ever respected the maybe lifestyle — now if itd just text me like theo does id be unstoppable"}, {"who": "ines", "quote": "For the first time in years, I knew exactly how many mouths I was feeding before I turned the oven on 🍯"}, {"who": "marcus", "quote": "two taps to say maybe, then back to work — that's about all i ask from an app."}, {"who": "sofia", "quote": "The plans finally live where the party does — and the bring list alone saved us from a hundred 'what should I bring?' texts 🌿"}, {"who": "kenji", "quote": "It's a bearer token with a party at the end of it — no accounts, no tracking, and I mean that mostly as a compliment."}, {"who": "rosa", "quote": "The forms renumbered themselves like a mischievous pupil, but I never missed a party — even an old teacher can learn new tricks with a good link and a patient friend."}, {"who": "ben", "quote": "Three months of cheese boards, toga parties and cake escrow, all coordinated in one place — party-time made planning the fun part."}, {"who": "hannah", "quote": "party-time made the planning part of the party — I'm moving two hours away in August and this little app is officially how I'm keeping my favorite people 🥲🍊"}, {"who": "dev", "quote": "The comments became the venue — and the only thing that 404'd all study was the survey itself."}]}</script>
+<script>
+const DATA = JSON.parse(document.getElementById("deck-data").textContent);
+const { deck, numbers: N } = DATA;
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const first = k => DATA.people.find(p => p.key === k)?.first ?? k;
+const fmtDate = d => d ? new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "";
+const band = v => v >= 68 ? "good" : v >= 50 ? "mid" : "bad";
+const foot = `${DATA.presenter.name} · ${fmtDate(DATA.from)} – ${fmtDate(DATA.to)}`;
+
+const slides = [];
+const add = (cls, html, plain = false) => slides.push({ cls, html, plain });
+
+add("title", `
+  <div class="eyebrow">UX study · ${esc(DATA.run)}</div>
+  <h1>${esc(deck.title)}</h1>
+  <p class="sub">${esc(deck.subtitle)}</p>
+  <p class="by">${esc(DATA.presenter.name)}, ${esc(DATA.presenter.job)} · ${fmtDate(DATA.from)} – ${fmtDate(DATA.to)}</p>`, true);
+
+add("", `
+  <div class="eyebrow">The short version</div>
+  <div class="tiles">
+    <div class="tile"><b>${N.responses}/${N.participants}</b><span>answered the survey</span></div>
+    <div class="tile"><b>${N.parties.length}</b><span>parties held</span></div>
+    <div class="tile"><b>${N.mean_attendance ?? "–"}</b><span>came to each, on average</span></div>
+    <div class="tile"><b>${N.sus_mean ?? "–"}</b><span>usability (SUS, 68 = average)</span></div>
+    <div class="tile"><b>${N.nps_score ?? "–"}</b><span>NPS (−100 to 100)</span></div>
+  </div>
+  <ul class="bullets">${(deck.summary || []).map(s => `<li>${esc(s)}</li>`).join("")}</ul>`);
+
+const susRows = Object.entries(N.sus).sort((a, b) => b[1] - a[1]);
+add("", `
+  <div class="eyebrow">Usability</div>
+  <h2>How easy it was, person by person</h2>
+  <div class="chart">
+    ${susRows.map(([k, v]) => `<div class="row"><span>${esc(first(k))}</span>
+      <div class="track"><div class="fill ${band(v)}" style="width:${v}%"></div><div class="bench" style="left:68%"></div></div>
+      <span class="val">${v}</span></div>`).join("")}
+    <div class="row"><span></span><span class="bench-label" style="padding-left:calc(68% - 4ch)">68 = average</span><span></span></div>
+  </div>`);
+
+const taskKeys = Object.keys(DATA.tasks);
+add("", `
+  <div class="eyebrow">Tasks</div>
+  <h2>Where it helped and where it didn't</h2>
+  <table class="heat">
+    <thead><tr><th></th>${taskKeys.map(k => `<th>${esc(DATA.tasks[k])}</th>`).join("")}</tr></thead>
+    <tbody>
+      ${Object.entries(N.tasks).map(([who, t]) => `<tr><td class="name">${esc(first(who))}</td>${taskKeys.map(k => {
+        const v = t[k]; return typeof v === "number" ? `<td class="c${Math.round(v)}">${v}</td>` : `<td class="cn">–</td>`;
+      }).join("")}</tr>`).join("")}
+      <tr class="mean"><td class="name"><b>Average</b></td>${taskKeys.map(k => `<td>${N.task_means[k] ?? "–"}</td>`).join("")}</tr>
+    </tbody>
+  </table>`);
+
+const npsCounts = Array.from({ length: 11 }, (_, i) => Object.values(N.nps).filter(v => Math.round(v) === i).length);
+const npsMax = Math.max(1, ...npsCounts);
+add("", `
+  <div class="eyebrow">Would they recommend it?</div>
+  <div class="split">
+    <div>
+      <h2>Net Promoter Score</h2>
+      <div class="nps">${npsCounts.map((n, i) => `<div>${n || ""}<i class="${i <= 6 ? "bad" : i <= 8 ? "mid" : "good"}" style="height:${n / npsMax * 240}px"></i><small>${i}</small></div>`).join("")}</div>
+    </div>
+    <div style="align-self:center;display:grid;gap:14px">
+      <div class="big">${N.nps_score ?? "–"}</div>
+      <p class="muted">${N.promoters} promoters (9–10), ${N.detractors} detractors (0–6), ${Object.keys(N.nps).length - N.promoters - N.detractors} passives (7–8).</p>
+    </div>
+  </div>`);
+
+(deck.findings || []).forEach((f, i) => add("", `
+  <div class="finding-top"><span class="eyebrow">Finding ${i + 1} of ${deck.findings.length}</span><span class="sev ${esc(f.severity)}">${esc(f.severity)}</span></div>
+  <h2>${esc(f.title)}</h2>
+  <p class="detail">${esc(f.detail)}</p>
+  ${(f.who || []).length ? `<div class="who">${f.who.map(w => `<span>${esc(w)}</span>`).join("")}</div>` : ""}
+  <div class="quotes">${(f.evidence || []).slice(0, 4).map(e => `<div class="quote ${e.verified ? "verified" : "para"}">
+    <p>${esc(e.quote)}</p><cite>${esc(e.who)}${e.verified ? "" : " <em>· paraphrased, not found word for word</em>"}</cite></div>`).join("")}</div>`));
+
+if ((deck.worked || []).length) add("", `
+  <div class="eyebrow">What worked</div>
+  <h2>Keep these</h2>
+  <ul class="checks">${deck.worked.map(w => `<li>${esc(w)}</li>`).join("")}</ul>`);
+
+if ((deck.recommendations || []).length) add("", `
+  <div class="eyebrow">What to build next</div>
+  <h2>Recommendations</h2>
+  <div class="cards">${deck.recommendations.map(r => `<div class="card"><span class="effort">${esc(r.effort)} effort</span>
+    <b>${esc(r.title)}</b><span>${esc(r.why)}</span></div>`).join("")}</div>`);
+
+if ((deck.caveats || []).length) add("", `
+  <div class="eyebrow">Read with care</div>
+  <h2>Limits of this study</h2>
+  <ul class="checks caveats">${deck.caveats.map(c => `<li>${esc(c)}</li>`).join("")}</ul>`);
+
+for (let i = 0; i < DATA.quotes.length; i += 6) add("", `
+  <div class="eyebrow">In their words${DATA.quotes.length > 6 ? ` · ${i / 6 + 1} of ${Math.ceil(DATA.quotes.length / 6)}` : ""}</div>
+  <div class="wall">${DATA.quotes.slice(i, i + 6).map(q => `<div class="quote verified"><p>${esc(q.quote)}</p><cite>${esc(first(q.who))}</cite></div>`).join("")}</div>`);
+
+add("end", `<div class="eyebrow">Thank you</div><h2>${esc(deck.closing || "Thanks, everyone.")}</h2>`, true);
+
+// ---- build, fit, navigate ----
+const stage = document.getElementById("stage");
+stage.innerHTML = slides.map((s, i) => `<section class="slide ${s.cls}" data-foot="${s.plain ? "" : esc(foot)}">${s.html}${s.plain ? "" : `<span class="num">${i + 1} / ${slides.length}</span>`}</section>`).join("");
+const els = [...stage.querySelectorAll(".slide")];
+
+// Long slides shrink their type until everything fits on the slide.
+function fit(el) {
+  const shown = el.classList.contains("on");
+  el.classList.add("on");
+  let fs = 1;
+  el.style.setProperty("--fs", fs);
+  const tooTall = () => [...el.children].filter(c => !c.classList.contains("num")).some(c => c.getBoundingClientRect().bottom > el.getBoundingClientRect().bottom - 60 * scale());
+  while (tooTall() && fs > 0.6) { fs -= 0.05; el.style.setProperty("--fs", fs.toFixed(2)); }
+  if (!shown) el.classList.remove("on");
+}
+let current = 0;
+function scale() { return Math.min(innerWidth / 1280, innerHeight / 720) * 0.96; }
+function layout() { stage.style.transform = `scale(${scale()})`; els.forEach(fit); }
+function show(i) {
+  current = Math.max(0, Math.min(els.length - 1, i));
+  els.forEach((el, j) => el.classList.toggle("on", j === current));
+  document.getElementById("count").textContent = `${current + 1} / ${els.length}`;
+  document.getElementById("progress").style.width = `${(current + 1) / els.length * 100}%`;
+  history.replaceState(null, "", `#${current + 1}`);
+}
+addEventListener("keydown", e => {
+  if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); show(current + 1); }
+  if (["ArrowLeft", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); show(current - 1); }
+  if (e.key === "Home") show(0);
+  if (e.key === "End") show(els.length - 1);
+});
+document.getElementById("next").onclick = () => show(current + 1);
+document.getElementById("prev").onclick = () => show(current - 1);
+stage.addEventListener("click", e => { if (!e.target.closest("button")) show(current + (e.clientX > innerWidth / 2 ? 1 : -1)); });
+let touchX = null;
+addEventListener("touchstart", e => { touchX = e.touches[0].clientX; }, { passive: true });
+addEventListener("touchend", e => { if (touchX == null) return; const dx = e.changedTouches[0].clientX - touchX;
+  if (Math.abs(dx) > 40) show(current + (dx < 0 ? 1 : -1)); touchX = null; });
+addEventListener("resize", layout);
+addEventListener("hashchange", () => show(Number(location.hash.slice(1)) - 1 || 0));
+layout();
+show(Number(location.hash.slice(1)) - 1 || 0);
+(document.fonts?.ready ?? Promise.resolve()).then(layout);
+</script>
+</body>
+</html>

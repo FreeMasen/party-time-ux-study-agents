@@ -1,0 +1,635 @@
+{
+  "deck": {
+    "title": "party-time: The Year in Review",
+    "subtitle": "A UX study by Dev Patel (participant, researcher, and guy who also got 400 errors)",
+    "summary": "All twelve of us used party-time for a year, and all twelve answered the end-of-year survey. The big stuff worked: one place for parties, private comments, calendar and RSS, and nobody ever worried about strangers seeing our events. But the RSVP form fought almost everyone at some point, error messages told us nothing, and the people who live outside email and feeds mostly bounced back to the group chat. Fix the forms, speak plain English on errors, and meet people where they already are — then this is a keeper.",
+    "findings": [
+      {
+        "title": "The RSVP form rejected people for normal answers, including capital letters",
+        "severity": "high",
+        "detail": "The RSVP form only accepted a lowercase 'yes' and rejected 'Yes', 'maybe', and other normal input. On the analytics side, nine people hit 400 errors on the RSVP page (Ines alone hit it three times), and it was the single biggest source of the 18 error pages all year. This was the app's core job, and it failed at first contact for most of the group, driving people back to texting the host.",
+        "who": [
+          "Maya",
+          "Theo",
+          "Priya",
+          "Ines",
+          "Sofia",
+          "Kenji",
+          "Ben",
+          "Hannah",
+          "Dev"
+        ],
+        "evidence": [
+          {
+            "quote": "The RSVP form rejected 'Yes' and only accepted 'yes'. A 400 on capitalization is the kind of sloppiness I'd flag in review.",
+            "who": "Kenji",
+            "verified": true
+          },
+          {
+            "quote": "I sat there on my phone trying to say yes, and the thing rejected me five different ways — 'That didn't work', 'There's no form 1 on this page', fields it wouldn't accept. Twenty minutes and I never got a confirmation.",
+            "who": "Ines",
+            "verified": true
+          },
+          {
+            "quote": "the RSVP form is straight up broken — it wanted 'from' and 'response', rejected 'Yes', rejected 'maybe', then finally took lowercase 'yes'?? c'mon",
+            "who": "Dev",
+            "verified": true
+          },
+          {
+            "quote": "THE RSVP BUTTON. I tried to RSVP yes to Maya's brunch like three times and it kept erroring out, then when I typed lowercase 'yes' it said there's no form 1?? I had to text her like a caveman",
+            "who": "Hannah",
+            "verified": true
+          }
+        ]
+      },
+      {
+        "title": "Error messages said nothing useful, so people guessed, gave up, or texted the host",
+        "severity": "high",
+        "detail": "When forms failed, the app showed messages like 'That didn't work' or raw field-name errors ('There's no form 1 on this page'), with no hint of what to fix. Eight people rated the comments task poorly and several abandoned tasks entirely — Sofia nearly gave up on RSVPing, Maya gave up on commenting and texted instead. Every failed submit cost trust in whether the app worked at all.",
+        "who": [
+          "Maya",
+          "Priya",
+          "Ines",
+          "Sofia",
+          "Hannah",
+          "Ben",
+          "Dev"
+        ],
+        "evidence": [
+          {
+            "quote": "My first RSVP got rejected and it just said 'That didn't work' — I had no idea it wanted lowercase 'yes' until I tried again",
+            "who": "Priya",
+            "verified": true
+          },
+          {
+            "quote": "The comment form repeatedly rejected my submissions ('There's no form 0 on this page'?) and I gave up and texted instead",
+            "who": "Maya",
+            "verified": true
+          },
+          {
+            "quote": "Make RSVP errors clearer — just tell me what went wrong instead of a generic 'that didn't work'",
+            "who": "Ben",
+            "verified": true
+          }
+        ]
+      },
+      {
+        "title": "People who don't live in email and RSS feeds never made the app a habit",
+        "severity": "high",
+        "detail": "Jonah, Marcus, and Rosa mostly found out about parties the old way — texts, calls, and asking each other — because the app assumed everyone checks email and browses on a schedule. Jonah's party emails went to an inbox he hasn't opened since March; Rosa had to sign in fresh every time and needed Ben's phone help and her grandson's from Chicago. These three had the lowest task scores and two of the lowest SUS scores in the study, and it wasn't from disliking the idea — it was that the app never met them where they already were.",
+        "who": [
+          "Jonah",
+          "Marcus",
+          "Rosa"
+        ],
+        "evidence": [
+          {
+            "quote": "i forget apps exist. if it aint a text it aint real to me",
+            "who": "Jonah",
+            "verified": true
+          },
+          {
+            "quote": "It never remembered me, every single time I had to sign in again and I never knew which little box was the password...",
+            "who": "Rosa",
+            "verified": true
+          },
+          {
+            "quote": "may set this whole thing up and i said sure!! and then basically lived off the group chat like always.",
+            "who": "Jonah",
+            "verified": false
+          }
+        ]
+      },
+      {
+        "title": "People couldn't tell whether their RSVP or comment actually went through",
+        "severity": "medium",
+        "detail": "Even when a submission succeeded, several people didn't trust it: Ines never got a confirmation after twenty minutes of trying, Ben texted Maya to double-check she'd seen his comment, and Theo's headcount confusion left him unsure what had registered. That double-checking defeats the whole point of replacing the group chat. 'Never had trouble getting in' averaged only 3.33 out of 5.",
+        "who": [
+          "Ines",
+          "Ben",
+          "Theo",
+          "Hannah"
+        ],
+        "evidence": [
+          {
+            "quote": "Never felt sure my answer actually went through to the host.",
+            "who": "Ines",
+            "verified": true
+          },
+          {
+            "quote": "It was fiddly enough that I texted Maya anyway to double-check she'd seen my comment, which kind of defeats the point",
+            "who": "Ben",
+            "verified": true
+          },
+          {
+            "quote": "Fix the RSVP flow and actually confirm clearly when it works",
+            "who": "Hannah",
+            "verified": true
+          }
+        ]
+      },
+      {
+        "title": "Invite emails and links broke on the way in, locking people out before they started",
+        "severity": "medium",
+        "detail": "Theo's invite email chopped the URL in half, causing two 404s and three days of Maya debugging the admin tool before she just texted him the link. Add forgotten passwords (Jonah, three times) and the front door was the second-biggest barrier after the RSVP form. Maya rated 'never had trouble getting in' 2 out of 5 despite building the thing.",
+        "who": [
+          "Theo",
+          "Maya",
+          "Jonah",
+          "Rosa"
+        ],
+        "evidence": [
+          {
+            "quote": "Those invite emails chopped the URL in half — sad trombone 404s twice before I got in, and even the working form took me three tries ('Yes' vs 'yes', seriously?)",
+            "who": "Theo",
+            "verified": true
+          },
+          {
+            "quote": "Theo's invite link got mangled somewhere between my server and his inbox, which cost us three days of debugging that ended with me pulling his link out of the admin tool and texting it to him like it's 2005.",
+            "who": "Maya",
+            "verified": true
+          },
+          {
+            "quote": "had to make a password and then immediately forgot it like 3 times",
+            "who": "Jonah",
+            "verified": true
+          }
+        ]
+      },
+      {
+        "title": "The headcount counted entries, not people, so hosts couldn't plan food",
+        "severity": "medium",
+        "detail": "Plus-ones had to be stuffed into comments and hosts did waffle math by hand — the exact chore the app was supposed to kill. Ben had to ask whether Lena was counted in three different places, and Theo found the headcount 'genuinely confusing'. Ines, who plans our parties like restaurant service, wanted a real headcount more than anything and it wasn't there.",
+        "who": [
+          "Theo",
+          "Ben",
+          "Ines",
+          "Dev"
+        ],
+        "evidence": [
+          {
+            "quote": "The headcount was just counting entries, not actual mouths — made the waffle math genuinely confusing",
+            "who": "Theo",
+            "verified": true
+          },
+          {
+            "quote": "Couldn't tell from the invite whether Lena was actually counted, so I asked in three places",
+            "who": "Ben",
+            "verified": true
+          },
+          {
+            "quote": "let me say I'm bringing a +1 in the RSVP instead of stuffing it in comments",
+            "who": "Dev",
+            "verified": true
+          }
+        ]
+      }
+    ],
+    "worked": [
+      "Trust was the strongest score in the whole study (4.17/5): nobody ever worried about strangers seeing our events.",
+      "Having invites, RSVPs, and comments in one place beat scrolling 200 group-chat texts — mentioned positively by nearly everyone.",
+      "Calendar and RSS subscriptions were a genuine win for Theo, Priya, Sofia, Kenji, and Ben; it met people in tools they already used.",
+      "Private comments to the host were loved — Sofia sorted out her vegan dish quietly, Ben asked about Lena, Kenji left a coffee note.",
+      "The invite-link, no-tracking, no-ads model was exactly right for people like Kenji and Theo — Maya got the bones right.",
+      "It genuinely made the group chat quieter for the people it clicked for: 'App works. Group chat got quieter. That was the whole point.'"
+    ],
+    "recommendations": [
+      {
+        "title": "Fix the RSVP form: accept Yes/yes/maybe, drop the weird field names, add a proper plus-one field",
+        "why": "This is the core job of the app and it failed first contact for at least nine people — fix this one thing and the biggest complaint disappears.",
+        "effort": "small"
+      },
+      {
+        "title": "Replace all error messages with plain-language ones that say what went wrong and how to fix it",
+        "why": "Cryptic errors turned small hiccups into abandoned tasks and fallback texts for Maya, Ines, Priya, Sofia, Ben, and Hannah.",
+        "effort": "small"
+      },
+      {
+        "title": "Show a clear confirmation when an RSVP or comment goes through, plus the guest list right on the event page",
+        "why": "People double-checked by text because they couldn't trust the app told them the truth.",
+        "effort": "small"
+      },
+      {
+        "title": "Add text-message invites, reminders, and change alerts with a link that opens straight to the event",
+        "why": "Jonah, Marcus, and Rosa — and honestly half the group — live in texts, not email or RSS; Rosa would rather get a phone call.",
+        "effort": "medium"
+      },
+      {
+        "title": "Make invite links survive email clients and add a resend-invite button in a web admin view instead of the CLI",
+        "why": "Theo was locked out for three days and only Maya, holding the command line, could fix it — that's a single point of failure.",
+        "effort": "medium"
+      },
+      {
+        "title": "Build a real host dashboard: headcount with plus-ones, dietary notes from comments, and change notifications in one place",
+        "why": "Hosts like Ines plan food for a living and the app still made them do waffle math by hand.",
+        "effort": "large"
+      }
+    ],
+    "caveats": [
+      "Twelve people who are all friends, studying an app made by one of them — this is not a representative sample of anything.",
+      "I was both the researcher and a participant, and my field notes turned out to be nonexistent, so this leans entirely on surveys and Maya's analytics.",
+      "Maya built and ran the app, so her survey answers are hard to weigh — she's the wrong person to judge her own onboarding, as she says herself.",
+      "One year, one group, mostly one or two events per person for several members, so some findings rest on a handful of real uses.",
+      "SUS and NPS numbers come from a self-selected group of friends filling in a survey for a friend's project, so take the -67 NPS with a waffle-sized grain of salt.",
+      "People who gave up on the app early (Marcus, Jonah, Rosa) have less usage data, so their problems may be bigger than the numbers show."
+    ],
+    "closing": "Maya built the right thing in her spare time on a home server — now let's fix the front door so the whole group can actually walk through it."
+  },
+  "numbers": {
+    "participants": 12,
+    "responses": 12,
+    "sus": {
+      "maya": 30.0,
+      "theo": 72.5,
+      "priya": 75.0,
+      "jonah": 50.0,
+      "ines": 32.5,
+      "marcus": 50.0,
+      "sofia": 35.0,
+      "kenji": 75.0,
+      "rosa": 22.5,
+      "ben": 65.0,
+      "hannah": 40.0,
+      "dev": 37.5
+    },
+    "sus_mean": 48.8,
+    "nps": {
+      "maya": 3,
+      "theo": 7,
+      "priya": 7,
+      "jonah": 4,
+      "ines": 2,
+      "marcus": 3,
+      "sofia": 4,
+      "kenji": 8,
+      "rosa": 3,
+      "ben": 7,
+      "hannah": 4,
+      "dev": 5
+    },
+    "nps_score": -67,
+    "promoters": 0,
+    "detractors": 8,
+    "tasks": {
+      "maya": {
+        "notice": 4,
+        "rsvp": 2,
+        "who": 4,
+        "comments": 2,
+        "trust": 5,
+        "access": 2,
+        "host": 3,
+        "changes": null
+      },
+      "theo": {
+        "notice": 4,
+        "rsvp": 3,
+        "who": 3,
+        "comments": 4,
+        "trust": 4,
+        "access": 2,
+        "host": 3,
+        "changes": 4
+      },
+      "priya": {
+        "notice": 4,
+        "rsvp": 3,
+        "who": 4,
+        "comments": 4,
+        "trust": 5,
+        "access": 5,
+        "host": null,
+        "changes": null
+      },
+      "jonah": {
+        "notice": 2,
+        "rsvp": 4,
+        "who": 3,
+        "comments": 3,
+        "trust": 4,
+        "access": 3,
+        "host": null,
+        "changes": 3
+      },
+      "ines": {
+        "notice": 3,
+        "rsvp": 1,
+        "who": 2,
+        "comments": 2,
+        "trust": 4,
+        "access": 4,
+        "host": 3,
+        "changes": null
+      },
+      "marcus": {
+        "notice": 2,
+        "rsvp": 3,
+        "who": 3,
+        "comments": 2,
+        "trust": 4,
+        "access": 3,
+        "host": null,
+        "changes": 3
+      },
+      "sofia": {
+        "notice": 4,
+        "rsvp": 2,
+        "who": 3,
+        "comments": 4,
+        "trust": 4,
+        "access": 4,
+        "host": null,
+        "changes": null
+      },
+      "kenji": {
+        "notice": 5,
+        "rsvp": 3,
+        "who": 4,
+        "comments": 5,
+        "trust": 4,
+        "access": 5,
+        "host": null,
+        "changes": null
+      },
+      "rosa": {
+        "notice": 3,
+        "rsvp": 2,
+        "who": 3,
+        "comments": 2,
+        "trust": 4,
+        "access": 1,
+        "host": null,
+        "changes": null
+      },
+      "ben": {
+        "notice": 4,
+        "rsvp": 3,
+        "who": 3,
+        "comments": 4,
+        "trust": 4,
+        "access": 4,
+        "host": null,
+        "changes": null
+      },
+      "hannah": {
+        "notice": 3,
+        "rsvp": 2,
+        "who": 3,
+        "comments": 4,
+        "trust": 4,
+        "access": 3,
+        "host": 3,
+        "changes": null
+      },
+      "dev": {
+        "notice": 3,
+        "rsvp": 2,
+        "who": 4,
+        "comments": 4,
+        "trust": 4,
+        "access": 4,
+        "host": null,
+        "changes": 3
+      }
+    },
+    "task_means": {
+      "notice": 3.42,
+      "rsvp": 2.5,
+      "who": 3.25,
+      "comments": 3.33,
+      "trust": 4.17,
+      "access": 3.33,
+      "host": 3,
+      "changes": 3.25
+    },
+    "parties": [],
+    "mean_attendance": null,
+    "page_views": 77,
+    "forms": 44,
+    "error_pages": 18,
+    "errors": [
+      {
+        "page": "[400] /events/1/rsvp",
+        "who": "ines",
+        "times": 3
+      },
+      {
+        "page": "[400] /events/1/rsvp",
+        "who": "hannah",
+        "times": 2
+      },
+      {
+        "page": "[400] /events/1/rsvp",
+        "who": "sofia",
+        "times": 2
+      },
+      {
+        "page": "[404] /events",
+        "who": "theo",
+        "times": 2
+      },
+      {
+        "page": "[400] /events/1/rsvp",
+        "who": "theo",
+        "times": 2
+      },
+      {
+        "page": "[400] /events/1/rsvp",
+        "who": "dev",
+        "times": 2
+      },
+      {
+        "page": "[404] /i/6bf4",
+        "who": "theo",
+        "times": 1
+      },
+      {
+        "page": "[400] /events/1/rsvp",
+        "who": "priya",
+        "times": 1
+      },
+      {
+        "page": "[400] /events/1/rsvp",
+        "who": "ben",
+        "times": 1
+      },
+      {
+        "page": "[400] /events/1/rsvp",
+        "who": "kenji",
+        "times": 1
+      },
+      {
+        "page": "[400] /events/1/rsvp",
+        "who": "maya",
+        "times": 1
+      }
+    ],
+    "views_by_page": [
+      [
+        "/events/N",
+        31
+      ],
+      [
+        "/events/N/rsvp",
+        15
+      ],
+      [
+        "/events",
+        14
+      ],
+      [
+        "There's no form 1 on this page.",
+        8
+      ],
+      [
+        "Form 1 has no field(s) yes; its fields are from, response.",
+        4
+      ],
+      [
+        "There's no form 0 on this page.",
+        2
+      ],
+      [
+        "/i/Nbf4",
+        1
+      ],
+      [
+        "Form 1 has no field(s) rsvp; its fields are from, response.",
+        1
+      ],
+      [
+        "Your browser won't submit form 1: response is required.",
+        1
+      ]
+    ]
+  },
+  "run": "speed-flash-low",
+  "from": "2027-01-01",
+  "to": "2027-01-05",
+  "presenter": {
+    "name": "Dev Patel",
+    "job": "UX researcher at a software company"
+  },
+  "people": [
+    {
+      "key": "maya",
+      "first": "Maya",
+      "name": "Maya Lindqvist"
+    },
+    {
+      "key": "theo",
+      "first": "Theo",
+      "name": "Theo Brandt"
+    },
+    {
+      "key": "priya",
+      "first": "Priya",
+      "name": "Priya Raman"
+    },
+    {
+      "key": "jonah",
+      "first": "Jonah",
+      "name": "Jonah Whitfield"
+    },
+    {
+      "key": "ines",
+      "first": "Ines",
+      "name": "Ines Carvalho"
+    },
+    {
+      "key": "marcus",
+      "first": "Marcus",
+      "name": "Marcus Bell"
+    },
+    {
+      "key": "sofia",
+      "first": "Sofia",
+      "name": "Sofia Marchetti"
+    },
+    {
+      "key": "kenji",
+      "first": "Kenji",
+      "name": "Kenji Mori"
+    },
+    {
+      "key": "rosa",
+      "first": "Rosa",
+      "name": "Rosa Delgado"
+    },
+    {
+      "key": "ben",
+      "first": "Ben",
+      "name": "Ben Okoro"
+    },
+    {
+      "key": "hannah",
+      "first": "Hannah",
+      "name": "Hannah Kim"
+    },
+    {
+      "key": "dev",
+      "first": "Dev",
+      "name": "Dev Patel"
+    }
+  ],
+  "tasks": {
+    "notice": "Found out about invitations in time",
+    "rsvp": "RSVPing was quick and easy",
+    "who": "Knew who else was coming",
+    "comments": "Comments worked for asking the host",
+    "trust": "Trust only invited people see events",
+    "access": "Never had trouble getting in",
+    "host": "Hosting was easy",
+    "changes": "Heard about changes in time"
+  },
+  "quotes": [
+    {
+      "who": "maya",
+      "quote": "Great idea, half-finished execution — I'd recommend it to a friend, but only if that friend enjoys reading error messages."
+    },
+    {
+      "who": "theo",
+      "quote": "Party-time finally got my brunch RSVP on the third try, which makes it exactly as reliable as my New Year's resolutions — but once I was in, the feed and calendar had me hooked!!"
+    },
+    {
+      "who": "priya",
+      "quote": "It did the one job I needed — invite, RSVP, done — but it could stand to be a little nicer when I get something wrong."
+    },
+    {
+      "who": "jonah",
+      "quote": "great app, worked perfectly every time i remembered it existed, which was maybe four times"
+    },
+    {
+      "who": "ines",
+      "quote": "A party app that won't let you RSVP is just a very slow group text."
+    },
+    {
+      "who": "marcus",
+      "quote": "the app was fine, i just show up either way."
+    },
+    {
+      "who": "sofia",
+      "quote": "The private comments were perfect for quietly sorting out food with the host — now if only it would accept my RSVP on the first try."
+    },
+    {
+      "who": "kenji",
+      "quote": "No accounts, no tracking, and it talks to my feed reader — the RSVP form needs to learn that 'Yes' and 'yes' mean the same thing, but otherwise this is how party software should work."
+    },
+    {
+      "who": "rosa",
+      "quote": "The parties were wonderful, but the app made me work for my invitations... I would rather get a phone call."
+    },
+    {
+      "who": "ben",
+      "quote": "Great idea, slightly clunky first click — but it got Lena and me to brunch with fruit salad, so I'd call that a win."
+    },
+    {
+      "who": "hannah",
+      "quote": "Pretty app, broken RSVP — I ended up texting Maya anyway, which is exactly what it was supposed to replace."
+    },
+    {
+      "who": "dev",
+      "quote": "Great bones, broken forms — it's like a party where the door only opens if you knock in lowercase."
+    }
+  ]
+}

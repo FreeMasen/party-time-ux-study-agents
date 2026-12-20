@@ -2,3 +2,16 @@
 __pycache__/
 *.pyc
 _site/
+
+# Runs: keep only the reports and what the index page reads (see pages.py).
+# Logs, databases, tokens, outboxes and prompts stay local.
+runs/*
+!runs/*/
+runs/*/*
+!runs/*/presentation.html
+!runs/*/presentation.json
+!runs/*/audit.html
+!runs/*/audit.json
+!runs/*/ops.html
+!runs/*/ops.json
+!runs/*/config.json

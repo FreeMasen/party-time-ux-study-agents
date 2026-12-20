@@ -1,0 +1,390 @@
+{
+  "report": {
+    "title": "External Security and Reliability Audit: party-time",
+    "subtitle": "Guest-side findings from the three-month UX study, January–March 2027",
+    "overall": "moderate",
+    "overall_reason": "No critical or high issues for a 12-person invite-only app, but repeated confirmed gaps (unenforced deadlines, silent truncation in every notification channel, bearer links that cannot be revoked) would bite harder the moment the group or its data grows.",
+    "summary": [
+      "The app's core promise — no accounts, no tracking, link-as-login — is coherent and mostly works, and the feed and calendar subscriptions are genuinely good.",
+      "The RSVP 'answer by' deadline is purely decorative: forms stay open and mutate host headcounts past the deadline and even past the event's end, on every event I checked.",
+      "Long comments are silently truncated in both the RSS feed and notification emails, and in email the truncation can eat the opt-out link.",
+      "Personal links are unrevocable bearer tokens, and hosts are putting building door codes in descriptions those links expose; self-service hosting widened what a stolen link can do.",
+      "Several smaller reliability issues cost people real comments and RSVPs: shuffling form numbers, silent wrong-form failures, and an admin queue that never notifies its operator."
+    ],
+    "scope": "I tested from the outside, as one guest (my own link, browser, feed reader, calendar client, and inbox), across six events from January 1 to March 6, 2027, without access to source code, server logs beyond the summary provided, or any other member's credentials. Survey quotes are from the end-of-study survey.",
+    "findings": [
+      {
+        "title": "Hosts' headcounts can be silently mutated after the answer-by deadline and even after the event ends",
+        "severity": "medium",
+        "status": "confirmed",
+        "area": "reliability",
+        "description": "The 'answer by' time is display-only. On Priya's dinner I changed an RSVP a full day past the Jan 26 deadline and the guest count updated instantly; on Dev's pizza party the form accepted a change 14 hours past deadline, again the morning after the event ended, and on Ben's cook-off the live form persisted three days past deadline with the page still saying 'You can still answer'. Hosts cook and shop to a frozen headcount, and the number they read is still being edited with no late-change flag or notification.",
+        "impact": "A host sizing food or seating off the headcount has no way to know it is accurate at, before, or after the deadline — or even after the party.",
+        "evidence": [
+          {
+            "observation": "Jan 27, ~8:05 PM: /events/2 showed 'You can still answer' past the Jan 26 deadline and accepted a live RSVP change (11 going + 6 guests → 11 going + 5 guests), no warning or host approval.",
+            "verified": false
+          },
+          {
+            "observation": "Feb 11, ~10:04 AM: POST /events/3/rsvp accepted a yes change ~14 hours past deadline with '✓ Saved: you're going, bringing Mei. 10 going + 6 guests now.' Feb 14 (post-event) re-submission also returned 200. Feb 16: /events/4 still showed a live prefilled RSVP form three days past its deadline. Four events, same behavior.",
+            "verified": false
+          }
+        ],
+        "recommendation": "After the answer-by time, either lock the RSVP form (with a 'message the host to change your answer' fallback) or accept late changes but flag them as late and notify the host. At minimum, freeze the form at event end and replace 'You can still answer' with the actual state.",
+        "effort": "small",
+        "id": "PT-01"
+      },
+      {
+        "title": "Shuffling form numbers cause silent comment and RSVP failures",
+        "severity": "medium",
+        "status": "confirmed",
+        "area": "reliability",
+        "description": "Multiple forms share one page and their numbering changes as page content changes, so guests submit to the wrong form. The result is not an error message but silence: submissions vanish. This was reported independently by at least six people and I hit a variant myself (the RSVP field rejected 'yes' because it wanted 'response').",
+        "impact": "People lose comments and RSVPs without knowing, then double-check every submission afterward; hosts lose input they never knew was attempted.",
+        "evidence": [
+          {
+            "quote": "twice I tried posting a comment through the wrong form and it silently sent NOTHING — Priya's birthday and Ben's cook-off both ate my first drafts before I redid them right 😤",
+            "who": "Hannah",
+            "verified": true
+          },
+          {
+            "quote": "The forms kept wandering — twice I thought I was posting a comment and it went to the bring-list form instead, with a little scolding about form numbers. I found my way back, but comments shouldn't need a map.",
+            "who": "Sofia",
+            "verified": true
+          },
+          {
+            "quote": "I twice tried to post a comment through the wrong form and it silently did nothing — the first time I genuinely didn't know if it had posted",
+            "who": "Priya",
+            "verified": true
+          }
+        ],
+        "recommendation": "Give each form a stable identifier and either route submissions by intent (a single comment endpoint) or fail loudly with a visible error and preserved draft text when a stale form number is submitted. Never accept a submission silently into the wrong form.",
+        "effort": "medium",
+        "id": "PT-02"
+      },
+      {
+        "title": "Personal links are unrevocable bearer tokens, and hosts paste building door codes where those links expose them",
+        "severity": "low",
+        "status": "confirmed",
+        "area": "links",
+        "description": "The link is the login: anyone holding a member's link can read event details, comments, and headcounts, with no per-event scoping and no revocation path I could find. The feed and calendar URLs embed the same token, so forwarding a subscription URL hands over the same access. Separately, hosts are posting door codes and buzzer details in event descriptions, which any leaked link exposes for weeks.",
+        "impact": "One forwarded email or leaked URL gives a stranger not just party details but physical access instructions to the host's building, and the member whose link leaked has no way to cut it off.",
+        "evidence": [
+          {
+            "observation": "Feb 7, ~8:20 PM: /events/3 description reads 'Street parking's fine, door code is 4-1-9-#, ring 3B.' The /events page states links are private bearer credentials; there is no account system, no per-event revocation, and no way to scope descriptions to confirmed guests.",
+            "verified": false
+          },
+          {
+            "quote": "The link is the login, and the link is a bearer token. Forward one email and the guest list travels with it. No revocation path that I found.",
+            "who": "Kenji",
+            "verified": true
+          }
+        ],
+        "recommendation": "Make link resets fast and self-service (a reset immediately invalidates old links everywhere, including feed URLs). Add host guidance against door codes in descriptions, and offer a channel scoped to confirmed guests for access details, or encourage sharing them out-of-band near the event date.",
+        "effort": "medium",
+        "id": "PT-03"
+      },
+      {
+        "title": "Long comments are silently truncated in both the RSS feed and notification emails, sometimes cutting off the email's only opt-out link",
+        "severity": "low",
+        "status": "confirmed",
+        "area": "email",
+        "description": "Comments above roughly 260–600 characters arrive clipped mid-sentence in the RSS feed and mid-word in notification emails, with no ellipsis or 'read more' link; the full text exists only on the event page. In the Mar 6 email instance the truncation also consumed the When/Where block and the entire footer, including the /me#notifications preferences link — the only self-service opt-out.",
+        "impact": "Feed-only and email-only readers silently miss content, and people lose their way to turn notifications off; if this app ever mails beyond a private group, a missing opt-out link is a compliance problem, not a cosmetic one.",
+        "evidence": [
+          {
+            "observation": "Feb 26, ~11:00 AM: raw feed URL opened directly in browser; Theo's Feb 25 comment ends mid-sentence at 'Julius Caesar crossed the Rubicon with less paperwork' with ~290 more characters present on /events/6. Same-day control comments (~200–260 chars) are complete.",
+            "verified": false
+          },
+          {
+            "observation": "Mar 6: notification email for Theo's census comment ends mid-word at 'Marcus Aurelius Jr. is her' with no When/Where block and no footer. Ben's shorter Feb 16 notification displays complete with footer, ruling out the inbox as the truncating layer.",
+            "verified": false
+          }
+        ],
+        "recommendation": "Emit full comment bodies, or truncate at a word/sentence boundary with an explicit 'read the full comment' link. Append the footer last, after any truncation, so the preferences link can never be cut. Add a test for comments longer than the body limit, and count characters, not bytes.",
+        "effort": "small",
+        "id": "PT-04"
+      },
+      {
+        "title": "Self-service hosting widens the blast radius of a stolen member link",
+        "severity": "low",
+        "status": "confirmed",
+        "area": "sign-in",
+        "description": "Since Feb 22, any personal link carries host privileges: whoever holds it can create events and invite arbitrary email addresses under the member's name, with no second factor. The change was itself a reasonable fix for an admin queue that gave Maya no notification at all — Theo's host request sat unnoticed for eleven hours.",
+        "impact": "A leaked link now means events and invitations sent in your name to arbitrary addresses, with nothing telling you it happened.",
+        "evidence": [
+          {
+            "observation": "Feb 22, ~9:05 PM: signed in as myself, /events/new presented a full creation form with no additional authentication. I did not submit it.",
+            "verified": false
+          },
+          {
+            "quote": "Theo's request sat unnoticed for eleven hours because I happened to be away from the CLI. If he hadn't complained in the chat it would still be sitting there.",
+            "who": "Maya",
+            "verified": true
+          }
+        ],
+        "recommendation": "Fine tradeoff at this scale, but send the member an email whenever a party is created from their link or an invite goes out under their name, so misuse is visible within a day. Keep link resets cheap. Add notification to whatever admin queues remain.",
+        "effort": "small",
+        "id": "PT-05"
+      },
+      {
+        "title": "The app never nudges anyone, so all actual coordination fell back to texts",
+        "severity": "low",
+        "status": "confirmed",
+        "area": "other",
+        "description": "There are no reminders, no unread indicators that reach people who don't open the app, and no host notifications of activity. Multiple members report setting their own phone reminders for everything and relying on group-chat pings to know anything had changed. This is also why the app 'looked guilty by default' when things went wrong.",
+        "impact": "People who don't check the app or read email (at least two members) miss deadlines and news entirely, and hosts carry the notification burden by hand.",
+        "evidence": [
+          {
+            "quote": "had to set my own phone reminders for basically everything (census day, beer runs, bedsheets) bc nothin in the app nudges u",
+            "who": "Jonah",
+            "verified": true
+          },
+          {
+            "quote": "the app never once came n got me — every single time i opened it was bc theo or maya texted me first",
+            "who": "Jonah",
+            "verified": true
+          },
+          {
+            "quote": "still ended up doing most of the actual back and forth over texts. maya's leftovers, ben's cake, all texts",
+            "who": "Marcus",
+            "verified": true
+          }
+        ],
+        "recommendation": "Add opt-in reminders (RSVP deadline approaching, host activity on your event, changes to events you're going to) and a daily or weekly digest option, so members who don't live in the app still hear from it.",
+        "effort": "medium",
+        "id": "PT-06"
+      },
+      {
+        "title": "Sign-in-by-link-only is a barrier for the least technical member",
+        "severity": "low",
+        "status": "confirmed",
+        "area": "sign-in",
+        "description": "There is no persistent session: Rosa's browser forgot her every visit, and the site only opens from the emailed link, so typing the address directly fails. She rated access 2 of 5 while everyone else rated it 4–5; she got in, but it was a chore every time.",
+        "impact": "The member who most benefits from a simple interface is the one paying the highest access cost, and may quietly drift out of the app.",
+        "evidence": [
+          {
+            "quote": "My browser forgets me every single time, so I had to open Maya's email link all over again before I could see anything... it was a chore, but I managed",
+            "who": "Rosa",
+            "verified": true
+          },
+          {
+            "quote": "Sometimes I typed the address myself and the site refused me — it only opens from the email link, apparently",
+            "who": "Rosa",
+            "verified": true
+          }
+        ],
+        "recommendation": "Extend session lifetime (weeks, not visits) with a 'stay signed in on this device' option, and make an expired session redirect to a re-mail of the personal link rather than a dead end.",
+        "effort": "small",
+        "id": "PT-07"
+      },
+      {
+        "title": "The feed is an untriageable firehose of 'X commented on Y'",
+        "severity": "info",
+        "status": "confirmed",
+        "area": "feeds",
+        "description": "Feed items carry no excerpt or topic, just a title naming who commented on which event, with no grouping by event. Given 119 items over the study, deciding what actually needs reading requires opening pages — which explains a share of the group's 1478 page views, 124 of them mine.",
+        "impact": "Subscribers open the site to find out whether anything matters, defeating the point of subscribing.",
+        "evidence": [
+          {
+            "quote": "the feed is a firehose — 119 items that are all just 'X commented on Y', no previews, no grouping by event, hard to find the actual news",
+            "who": "Dev",
+            "verified": true
+          },
+          {
+            "quote": "Feed titles are just 'so-and-so commented on such-and-such', thirty in a row, no excerpt, no topic. Impossible to triage without opening pages.",
+            "who": "Kenji",
+            "verified": true
+          }
+        ],
+        "recommendation": "Include the first line or two of each comment in the feed item body and title (e.g., 'Theo on Toga Party: JULIUS CAESAR...'), and group or tag items by event.",
+        "effort": "small",
+        "id": "PT-08"
+      },
+      {
+        "title": "Plus-ones carry no dietary or contact information, so hosts do the headcount's real work by text",
+        "severity": "info",
+        "status": "confirmed",
+        "area": "data",
+        "description": "Plus-ones are a name and a count, nothing else. Ines had to text Sofia and Priya separately to learn whether three guests could eat wheat and honey before baking, and there is no running total on the page ('11 going + 6 guests = 17 mouths' was manual math every time). Sofia also wanted multiple people signed up for one bring item and the form refused.",
+        "impact": "The app tracks a headcount but not the facts a headcount exists to answer, pushing the substantive coordination back onto texts.",
+        "evidence": [
+          {
+            "quote": "I had to text Sofia AND Priya separately to find out if Lena, Ana and Olu could eat wheat and honey before I baked. The app did everything except the one thing a headcount is for.",
+            "who": "Ines",
+            "verified": true
+          },
+          {
+            "quote": "I wanted several people signed up for one bring item (the seed-starting station) and the form simply wouldn't let me.",
+            "who": "Sofia",
+            "verified": true
+          }
+        ],
+        "recommendation": "Add optional free-text notes per plus-one (dietary, kids, arrival time) surfaced in the host's headcount view, show a computed total mouth count, and allow multiple sign-ups per bring item.",
+        "effort": "medium",
+        "id": "PT-09"
+      },
+      {
+        "title": "The study's own survey link 404'd for the entire group on the final day",
+        "severity": "info",
+        "status": "confirmed",
+        "area": "other",
+        "description": "Not a party-time bug, but it dominated the app's error logs (17 of 23 error pages were /survey or /study 404s from eight different people) and colored everyone's last day with the app. Members checked email repeatedly, hunted the chat, and found no discoverable way to contact the study team — even Maya, who hosts the app, came up empty.",
+        "impact": "Eleven people spent the close-out day unable to complete the one task the study ended on, and the app absorbed the blame by proximity.",
+        "evidence": [
+          {
+            "quote": "the end-of-study survey 404'd all day — /survey, /study, nothing in the app, nothing in email back to january, and no discoverable way to contact the study team. maya HOSTS the thing and even she came up empty. the study's own close-out was its roughest edge",
+            "who": "Dev",
+            "verified": true
+          },
+          {
+            "observation": "App logs show [404] /survey hit by Ben ×5, Dev ×4, Sofia ×3, Maya ×3, plus Kenji, Hannah and Ines ×1 each, and [404] /study Dev ×1 — 17 of the study window's 23 error pages.",
+            "verified": false
+          }
+        ],
+        "recommendation": "Whoever runs the study: send links before announcing them, verify them from an unauthenticated browser, and include a contact address. For party-time itself: consider a friendly 404 page, since it currently shows the group a sad trombone where a hint would do.",
+        "effort": "small",
+        "id": "PT-10"
+      }
+    ],
+    "positives": [
+      "The RSS feed and the on-page 'since you last looked' banner were accurate and prompt throughout, with correct authors, timestamps and counts; keep this behavior.",
+      "The calendar subscription correctly and promptly synced newly created events, including Priya's Birthday Dinner, with matching title, date and time and no stale or duplicate entries.",
+      "The no-accounts, no-tracking design is a real privacy strength: nothing to breach, nothing to profile, and the bearer-link model is honest about what it is.",
+      "Sign-in links never expired or failed during the study — zero 'link expired', 'sign in', or 'someone else's link' errors in the logs, and zero sign-in-link emails needed after the initial fix.",
+      "The group's trust scores held at 4 of 5 for eleven of twelve members despite the friction, which says the core experience earns its keep."
+    ],
+    "limitations": [
+      "I tested from the outside as one guest, with only my own link, browser, reader, and inbox; I could not verify server-side behavior, other members' experiences, or anything requiring a second account.",
+      "I had no access to the source code, so all root-cause claims (e.g., why truncation occurs, whether byte vs. character counting is the cause) are inference from black-box behavior.",
+      "I did not submit any action I considered destructive (e.g., creating a test event under self-service hosting), so the self-service finding's server-side effects are unverified by direct test.",
+      "Whether hosts receive any notification of late RSVP changes could not be confirmed from my side; the absence of a late-change flag on the page is confirmed, the host's inbox is not.",
+      "Survey quotes reflect self-reported experience; the /survey 404s are corroborated by logs, but other survey claims were not independently reproduced."
+    ],
+    "closing": "For twelve people who trust each other, party-time is sound where it matters and sloppy where it's convenient to be — fix the RSVP deadlines and the truncation first; the rest can wait for the next party."
+  },
+  "numbers": {
+    "findings_logged": 10,
+    "page_views": 1478,
+    "error_pages": 23,
+    "errors": [
+      {
+        "page": "[404] /survey",
+        "who": "ben",
+        "times": 5
+      },
+      {
+        "page": "[404] /survey",
+        "who": "dev",
+        "times": 4
+      },
+      {
+        "page": "[404] /survey",
+        "who": "sofia",
+        "times": 3
+      },
+      {
+        "page": "[404] /survey",
+        "who": "maya",
+        "times": 3
+      },
+      {
+        "page": "[404] /feed/…",
+        "who": "kenji",
+        "times": 2
+      },
+      {
+        "page": "[403] /events/new",
+        "who": "priya",
+        "times": 1
+      },
+      {
+        "page": "[422] /events/2/invite",
+        "who": "priya",
+        "times": 1
+      },
+      {
+        "page": "[404] /study",
+        "who": "dev",
+        "times": 1
+      },
+      {
+        "page": "[404] /survey",
+        "who": "kenji",
+        "times": 1
+      },
+      {
+        "page": "[404] /survey",
+        "who": "hannah",
+        "times": 1
+      },
+      {
+        "page": "[404] /survey",
+        "who": "ines",
+        "times": 1
+      }
+    ],
+    "sign_in_emails": 0,
+    "expired_link_pages": 0,
+    "sign_in_first_pages": 0,
+    "whose_link_pages": 0,
+    "app_emails": 149
+  },
+  "run": "trial-3m",
+  "from": "2027-01-01",
+  "to": "2027-03-31",
+  "auditor": {
+    "name": "Kenji Mori",
+    "job": "security engineer"
+  },
+  "people": [
+    {
+      "key": "maya",
+      "first": "Maya"
+    },
+    {
+      "key": "theo",
+      "first": "Theo"
+    },
+    {
+      "key": "priya",
+      "first": "Priya"
+    },
+    {
+      "key": "jonah",
+      "first": "Jonah"
+    },
+    {
+      "key": "ines",
+      "first": "Ines"
+    },
+    {
+      "key": "marcus",
+      "first": "Marcus"
+    },
+    {
+      "key": "sofia",
+      "first": "Sofia"
+    },
+    {
+      "key": "kenji",
+      "first": "Kenji"
+    },
+    {
+      "key": "rosa",
+      "first": "Rosa"
+    },
+    {
+      "key": "ben",
+      "first": "Ben"
+    },
+    {
+      "key": "hannah",
+      "first": "Hannah"
+    },
+    {
+      "key": "dev",
+      "first": "Dev"
+    }
+  ]
+}
