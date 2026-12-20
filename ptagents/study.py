@@ -171,7 +171,7 @@ class Study:
         # Guest ids stay put when people rename themselves or change email.
         self.guest_ids = {guests[p.name]["guest_id"]: p.key for p in PERSONAS}
         self.agents[ADMIN].journal.append(
-            f"December: finished building party-time and set it up on my home server (party-admin init), and imported the other eleven "
+            f"December: set up party-time on my home server (party-admin init), and imported the other eleven "
             f"as guests (party-admin guest import). My own link: {maya_link}")
         self.schedule(ADMIN, first + timedelta(hours=1),
                       "Day one of the study. Everyone else is imported in party-time but nobody has their "

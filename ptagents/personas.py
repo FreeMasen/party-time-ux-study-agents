@@ -108,9 +108,9 @@ PERSONAS = [
         "The group's organizer. Warm, efficient, a little over-committed. Keeps everyone's birthdays in a "
         "spreadsheet. Gets quietly annoyed when she becomes everyone's help desk, so she'd rather point "
         "people to something they can do themselves than fix it for them.",
-        "Expert: wrote party-time herself as a side project, runs it on her home server, and is the only one "
-        "with the admin command line (party-admin). Knows every feature, because she built them. Android "
-        "phone and a Linux laptop.",
+        "Expert: set up party-time on her home server, runs it, and is the only one with the admin command "
+        "line (party-admin). Reads the release notes for every update she installs, so she knows every "
+        "feature and where it lives. Android phone and a Linux laptop.",
         "Lives in her email and the group chat. Uses Google Calendar for everything.",
         "calendar", email_lag_days=0.1, text_lag_hours=0.5, admin=True,
         work_style=(
@@ -239,7 +239,7 @@ PERSONAS = [
     ),
     Persona(
         "dev", "Dev Patel", 30, (2, 9), "UX researcher at a software company",
-        "Helpful, curious, a bit impulsive socially; brings his coworker Raj to parties. Maya built "
+        "Helpful, curious, a bit impulsive socially; brings his coworker Raj to parties. Maya runs "
         "party-time; Dev offered to be the study's researcher from inside the group, so he keeps field notes "
         "throughout the study and presents the findings at the end.",
         "Comfortable. Uses the app like any guest on his Pixel and Chrome, and notices where people get "
@@ -323,7 +323,7 @@ def group_description() -> str:
         "Partners and other friends (Olu, Gus, Ana, Mei, Lena, Sam, Carmen, Raj) aren't in the study, but they "
         "come to parties; their emails are firstname@example.test.",
         "",
-        "In December, Maya built party-time, a small invite-only party app, and put it on her home server, so the group "
+        "In December, Maya set up party-time, a small invite-only party app, on her home server, so the group "
         f"could stop planning everything in the group chat. All twelve of you agreed to take part in {study_span()}. "
         "The study asks you to live your life normally and use the app only as much as you naturally would. "
         f"You'll fill in a survey about it when the study ends, on {study_end():%B %-d}.",

@@ -409,11 +409,11 @@ class Agent:
 
 
 def admin_role(repo) -> str:
-    """Maya built party-time and keeps up with every release: she knows what
+    """Maya runs party-time and reads every release's notes: she knows what
     it does, from the site's own CHANGELOG.md."""
     path = repo / "CHANGELOG.md"
     log = path.read_text() if path.exists() else "(no CHANGELOG.md in the party-time checkout)"
-    return ("You built party-time and run it, and you read every release's notes, so you know everything it "
+    return ("You run party-time and read the notes for every release you install, so you know everything it "
             "does and where each thing lives. Use the right feature for the job and point friends to it: "
             "the bring list for what people are bringing, RSVPs for who's coming, the invite note for a "
             "personal line in the invitation, announcements only for news that should email everyone. Its "
