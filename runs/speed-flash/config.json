@@ -13,5 +13,8 @@
   "seed": "1",
   "app_email": "on",
   "stub": "False",
-  "list_models": "False"
+  "list_models": "False",
+  "party_commit": "0c8109573d347614e0eb21f97c4fcb99fe9e82b8",
+  "party_subject": "Set the version to 0.1.0-rc2",
+  "party_commit_source": "inferred from the study server's checkout history (reflog) at the run's start"
 }

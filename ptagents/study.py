@@ -745,6 +745,18 @@ def _month(m: int) -> str:
     return date(YEAR, m, 1).strftime("%B")
 
 
+def party_commit(repo: Path) -> dict:
+    """Which party-time commit this run tests (the reports' site names runs by it)."""
+    try:
+        out = subprocess.run(["git", "-C", str(repo), "log", "-1", "--format=%H%n%s"], capture_output=True,
+                             text=True, check=True).stdout.splitlines()
+        dirty = subprocess.run(["git", "-C", str(repo), "status", "--porcelain", "--untracked-files=no"],
+                               capture_output=True, text=True, check=True).stdout.strip()
+        return {"party_commit": out[0], "party_subject": out[1], "party_dirty": str(bool(dirty))}
+    except (OSError, subprocess.CalledProcessError, IndexError):
+        return {}
+
+
 # ---- the report -------------------------------------------------------------------------
 
 def write_report(out: Path, study: Study, survey: list[dict], usage: dict, wall: float):
@@ -836,7 +848,9 @@ def main(argv=None):
             raise SystemExit("--model is required (try --list-models)")
         llm = LLM(args.base_url, read_key(args.key_file), args.model, args.temperature, args.concurrency,
                   out / "usage.jsonl", reasoning_effort=args.reasoning_effort)
-    (out / "config.json").write_text(json.dumps({k: str(v) for k, v in vars(args).items()}, indent=2))
+    config = {k: str(v) for k, v in vars(args).items()}
+    config.update(party_commit(args.repo))
+    (out / "config.json").write_text(json.dumps(config, indent=2))
     settings = {}
     for kv in args.server_setting:
         k, sep, v = kv.partition("=")

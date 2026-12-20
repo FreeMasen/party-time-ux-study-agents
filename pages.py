@@ -49,7 +49,11 @@ def study(run: Path) -> dict | None:
     nums = pres.get("numbers") or {}
     return {
         "name": run.name,
-        "title": (pres.get("deck") or {}).get("title") or (audit.get("report") or {}).get("title") or run.name,
+        # Named by what it tested and for how long: the party-time commit's
+        # subject (recorded in config.json) and the study's length.
+        "title": " · ".join(x for x in (cfg.get("party_subject") or run.name, length(cfg.get("days"))) if x),
+        "commit": (cfg.get("party_commit") or "")[:7],
+        "effort": cfg.get("reasoning_effort") or "",
         "from": span[0], "to": span[1],
         "days": cfg.get("days"), "model": cfg.get("model"), "seed": cfg.get("seed"),
         "sus": nums.get("sus_mean"), "nps": nums.get("nps_score"), "people": nums.get("participants"),
@@ -59,6 +63,32 @@ def study(run: Path) -> dict | None:
         # logsite.py writes runs/<name>.html next to the run's directory.
         "log": (run.parent / f"{run.name}.html").is_file(),
     }
+
+
+def length(days) -> str:
+    """'1 year', '3 months', '60 days', '4 days'."""
+    try:
+        d = int(days)
+    except (TypeError, ValueError):
+        return ""
+    if d >= 365:
+        return f"{d // 365} year" + ("s" if d >= 730 else "")
+    if d >= 84 and d % 30 in (0, 1, 2, 28, 29):
+        return f"{round(d / 30.4)} months"
+    return f"{d} day" + ("s" if d != 1 else "")
+
+
+def disambiguate(studies: list[dict]):
+    """Runs of the same commit for the same length were compared on something
+    else (the model, how hard it thinks): say what, so titles differ."""
+    seen: dict[str, list[dict]] = {}
+    for s in studies:
+        seen.setdefault(s["title"], []).append(s)
+    for same in seen.values():
+        if len(same) > 1:
+            for s in same:
+                bits = [s["model"] or ""] + ([f"{s['effort']} reasoning"] if s["effort"] else [])
+                s["title"] += f" ({', '.join(b for b in bits if b and b != 'None') or s['name']})"
 
 
 def _when(s: dict) -> str:
@@ -83,7 +113,7 @@ def index(studies: list[dict]) -> str:
     cards = []
     for s in studies:
         facts = [f for f in (
-            f"{e(s['days'])} days" if s["days"] else "",
+            f"party-time {e(s['commit'])}" if s["commit"] else "",
             f"{e(s['people'])} people" if s["people"] else "",
             f"model {e(s['model'])}" if s["model"] and s["model"] != "None" else "",
             f"seed {e(s['seed'])}" if s["seed"] else "") if f]
@@ -164,6 +194,7 @@ h1 {{ font-size: clamp(26px, 5vw, 38px); line-height: 1.15; margin: 22px 0 8px; 
 def build(runs: Path, out: Path) -> list[dict]:
     studies = [s for s in (study(d) for d in sorted(runs.iterdir()) if d.is_dir()) if s] if runs.is_dir() else []
     studies.sort(key=lambda s: (s["to"] or "", s["name"]), reverse=True)
+    disambiguate(studies)
     if out.exists() and any(out.iterdir()):
         # Only ever clear a site this script built (it leaves .nojekyll).
         if not (out / ".nojekyll").exists() or runs.resolve().is_relative_to(out.resolve()):
