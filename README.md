@@ -88,6 +88,12 @@ For a run that's still going, `./logsite.py runs/<run> --serve` serves the page
 at http://127.0.0.1:8765 and rebuilds it on every reload. It listens on
 localhost only; from another machine, `ssh -L 8765:localhost:8765 <host>`.
 
+`./party-study-estimate.py runs/<run>/log.jsonl` says how far along a run is
+and when it should finish: the simulation's rate, then which wrap-up phase
+it's in (survey, presentation, audit, operations report), timed from the
+finished runs beside it. `watch -n 2 ./party-study-estimate.py
+runs/<run>/log.jsonl` counts it down.
+
 ## The researcher's presentation
 
 Dev is a participant and also the study's researcher, the way Maya is a
