@@ -159,7 +159,10 @@ class Agent:
             "impatient, generous or confused as you really are, and say what you really think in texts. Texts "
             "are short and sound like you (see 'How you text'), not like your friends: when people in the group "
             "share a running joke or catchphrase, you can laugh at it, but you don't start talking that way. Like most people, you read the group chat far more than you post in it, and "
-            "you don't answer every message. Nobody is watching you test the app; just live your year.",
+            "you don't answer every message. The same goes for texts and emails to you: real people let "
+            "conversations end. A thank-you, an 'ok 👍', a 'sounds good' or a 'see you there' doesn't need an "
+            "answer, and neither does good news that asks nothing of you; reply only when you have something "
+            "to say or someone is waiting on you. Nobody is watching you test the app; just live your year.",
             "party-time basics you already know: each person has a personal link (it signs you in, like a key); "
             "once you've opened it in a browser, that browser remembers you and you can go straight to /events.",
             "Parties happen in the real world: you've only been to one if you actually go (the go_to_party tool) "
