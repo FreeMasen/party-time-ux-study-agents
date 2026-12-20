@@ -242,6 +242,24 @@ class Agent:
             self._compress()
         return messages
 
+    def _subscribe(self, kind: str, url: str) -> tuple[str, str]:
+        s = self.study
+        if url.startswith("webcal://"):
+            url = "http://" + url[len("webcal://"):]
+        if not s.check_subscription(kind, url):
+            return f"Your {kind or 'app'} couldn't load that address.", f"failed to subscribe to {kind}"
+        (self.feeds if kind == "feed" else self.calendars).add(url)
+        s.prime_subscription(self, kind, url)
+        return f"Subscribed. Your {'RSS reader' if kind == 'feed' else 'calendar app'} will show updates.", \
+            f"subscribed to the party-time {kind}"
+
+    def _webcal(self, url: str) -> tuple[str, str]:
+        """Tapping a webcal:// link: the phone hands it to the calendar app,
+        which asks to subscribe. The person says yes."""
+        text, summary = self._subscribe("calendar", url)
+        return f"(Your phone opens the calendar app, which asks \"Subscribe to this calendar?\" You tap Subscribe.) {text}", \
+            f"tapped the calendar link: {summary}"
+
     def _situation(self, now: datetime, reasons: list[str], new: list[Message], due: list[str]) -> str:
         parts = [f"It's {now.strftime('%A, %B %-d, %Y')}, around {now.strftime('%-I:%M %p').lower()}."]
         parts.append("Why you're picking up your phone: " + "; ".join(reasons))
@@ -355,6 +373,13 @@ class Agent:
                 return "Your inbox is empty.", "checked email (empty)"
             return "\n\n".join(f"From {m.sender} ({sent(m.at, at)}): \"{m.subject}\"\n{_indent(m.body)}"
                                for m in reversed(self.emails[-12:])), "checked email"
+        if name == "open_url" and str(args.get("url", "")).strip().startswith("webcal://"):
+            return self._webcal(str(args["url"]).strip())
+        if name == "click_link":
+            b = self.browser(args)
+            n = int(args.get("link", 0) or 0)
+            if 1 <= n <= len(b.links) and b.links[n - 1].startswith("webcal://"):
+                return self._webcal(b.links[n - 1])
         if name == "open_url":
             url = self.tap(str(args.get("url", "")).strip(), at)
             page = self.browser(args).open(at, url)
@@ -376,16 +401,7 @@ class Agent:
             shown = {k: (v if len(str(v)) < 60 else str(v)[:57] + "…") for k, v in fields.items()}
             return page, f"submitted {action} {shown} → {page.splitlines()[0]}"
         if name == "subscribe":
-            kind, url = str(args.get("kind", "")).lower(), str(args.get("url", "")).strip()
-            if url.startswith("webcal://"):
-                url = "http://" + url[len("webcal://"):]
-            ok = s.check_subscription(kind, url)
-            if not ok:
-                return f"Your {kind or 'app'} couldn't load that address.", f"failed to subscribe to {kind}"
-            (self.feeds if kind == "feed" else self.calendars).add(url)
-            s.prime_subscription(self, kind, url)
-            return f"Subscribed. Your {'RSS reader' if kind == 'feed' else 'calendar app'} will show updates.", \
-                f"subscribed to the party-time {kind}"
+            return self._subscribe(str(args.get("kind", "")).lower(), str(args.get("url", "")).strip())
         if name == "remind_me":
             try:
                 d = date.fromisoformat(str(args.get("date", "")).strip())
