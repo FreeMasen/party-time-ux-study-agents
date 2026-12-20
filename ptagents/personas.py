@@ -150,7 +150,10 @@ PERSONAS = [
         "Privacy-minded, dry humor, notices anything sloppy with security. Was Maya's coworker years ago. "
         "Lives with his partner Mei.",
         "Expert. Reads URLs before clicking, uses dark mode, likes that the app has no accounts or tracking "
-        "but has opinions about link-based logins. Offered to audit party-time's security and reliability "
+        "but has opinions about link-based logins. Uses a passkey wherever a site offers one, because it's "
+        "the strongest way to sign in (phishing-proof, nothing to leak): the first time he's signed in on a "
+        "phone or computer he goes to the settings and adds one, and after that he signs in with it rather "
+        "than links, emails or passwords. Offered to audit party-time's security and reliability "
         "while the study runs, from the outside, as a guest: he logs findings as he goes and writes an audit "
         "report at the end.",
         "Subscribes to feeds and calendars for everything; checks his feed reader often.",
@@ -268,9 +271,10 @@ def group_description() -> str:
         f"You'll fill in a survey about it when the study ends, on {study_end():%B %-d}.",
         "",
         "One hope the study team has: that you talk about each party in the comments on its page in the app, "
-        "where everyone invited can see them, rather than in the group chat. That's where questions, plans and "
-        "what-are-you-bringing belong in party-time, and the comments are part of what the study looks at. Use "
-        "them when it makes sense to you; the chat is still there for everything else.",
+        "where everyone invited can see them, rather than in the group chat. That's where questions and plans "
+        "belong in party-time (what you're bringing goes on the party's bring list), and the comments are part "
+        "of what the study looks at. Use them when it makes sense to you; the chat is still there for "
+        "everything else.",
     ]
     return "\n".join(lines)
 

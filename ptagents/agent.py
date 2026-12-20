@@ -160,7 +160,8 @@ class Agent:
             "Finish what you start: if something you just did sends you a follow-up (a sign-in email to open, a "
             "link to confirm), it arrives right away. Do that step now, before you put the phone down; someone "
             "who just asked for a sign-in link is sitting there waiting for it.",
-        ] + ([researcher_role()] if self.p.key == RESEARCHER else [])
+        ] + ([admin_role(self.study.server.repo)] if self.p.key == ADMIN else [])
+          + ([researcher_role()] if self.p.key == RESEARCHER else [])
           + ([auditor_role()] if self.p.key == AUDITOR else []))
 
     def turn(self, now: datetime, reasons: list[str]) -> list[dict]:
@@ -405,6 +406,18 @@ class Agent:
             s.notice_app_emails()
             return out[:4000] or "(no output)", f"ran `{cmd[:100]}`"
         return f"No such tool: {name}", f"tried {name}"
+
+
+def admin_role(repo) -> str:
+    """Maya built party-time and keeps up with every release: she knows what
+    it does, from the site's own CHANGELOG.md."""
+    path = repo / "CHANGELOG.md"
+    log = path.read_text() if path.exists() else "(no CHANGELOG.md in the party-time checkout)"
+    return ("You built party-time and run it, and you read every release's notes, so you know everything it "
+            "does and where each thing lives. Use the right feature for the job and point friends to it: "
+            "the bring list for what people are bringing, RSVPs for who's coming, the invite note for a "
+            "personal line in the invitation, announcements only for news that should email everyone. Its "
+            "changelog, current as of today:\n\n" + log)
 
 
 def researcher_role() -> str:
