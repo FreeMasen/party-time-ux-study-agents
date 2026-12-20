@@ -1,0 +1,46 @@
+# Publishes the study reports to GitHub Pages: an index of runs, each linking
+# to its findings (presentation.html), security audit (audit.html) and
+# operations review (ops.html). Only those report files are published; see
+# pages.py. Needs Settings → Pages → Source: "GitHub Actions".
+name: Reports site
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "runs/**"
+      - "pages.py"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deploy at a time; let a running one finish.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the site
+        run: python3 pages.py --out _site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
