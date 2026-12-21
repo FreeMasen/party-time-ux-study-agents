@@ -1,0 +1,21 @@
+{
+  "repo": "/home/rfm/party-study/mashton.party",
+  "binary": ".build-fixes/debug/party-time",
+  "out": "runs/trial-3m-rc4",
+  "days": "90",
+  "window_minutes": "60.0",
+  "model": "glm-5.3",
+  "base_url": "https://api.vultrinference.com/v1",
+  "key_file": "/home/rfm/.config/vultr/inference.key",
+  "temperature": "0.9",
+  "reasoning_effort": "",
+  "concurrency": "6",
+  "seed": "1",
+  "app_email": "on",
+  "server_setting": "['PARTY_LINK_DAYS=90', 'PARTY_HOST_REQUESTS=on']",
+  "stub": "False",
+  "list_models": "False",
+  "party_commit": "e5c5b2888ef88bdcb680460e40d49e2d5389481e",
+  "party_subject": "Say passkeys go with a new link, and open comments at their own address",
+  "party_dirty": "False"
+}

@@ -1,0 +1,433 @@
+{
+  "report": {
+    "title": "party-time: Year One Operations Report",
+    "subtitle": "A service review of our party app, January–March 2027, by the person who runs it",
+    "health": "needs attention",
+    "health_reason": "The site itself ran without a single server error and people rated it highly, but several small usability failures (silent comment submissions, the unread-comments banner, no door-details field) hit most of the group and remain open.",
+    "summary": [
+      "The service stayed up for all 75 days of the study: 1683 page views for 12 people, zero server errors, and only 4 pages refused or not found.",
+      "Everyone used it: 148 emails went out, five people asked to host through the app's own flow, and RSVPs, bring lists and comments carried ten parties.",
+      "The real problems were small and repeated: comments typed on the wrong page silently vanished, the 'Read them' banner lost everyone's trust in a week, and door codes had no proper home so they leaked into comments and the chat.",
+      "Half the logistics still happened in the group chat, especially before a party page existed, which made people answer twice.",
+      "The end-of-study survey never arrived on March 31, which was the one thing all year I couldn't fix myself."
+    ],
+    "service": "party-time is an invite-only party planning site I run on my home server for our twelve-person group (plus partners as guests); it handles invitations, RSVPs, bring lists, comments, email, feeds and calendars. This report covers its first three months, January through March 2027.",
+    "incidents": [
+      {
+        "title": "Comment typed on the bring-list page (or from the feed) silently sent nothing",
+        "when": "Throughout January–March",
+        "impact": "At least five people (Maya, Theo, Priya, Kenji, Dev) lost typed comments; Marcus said he wouldn't retype one. Kenji's audit logged it as PT-02.",
+        "cause": "The bring-list page and feed reader present a form that looks like the comment box but has no content field, so submitting it succeeds at nothing without telling the user.",
+        "fix": "Remove the dead form and link to the event page's comment box, or put a working comment box on the bring-list page. Any submit that can't succeed should say so.",
+        "status": "open"
+      },
+      {
+        "title": "'Read them' banner didn't surface new comments",
+        "when": "Throughout January–March",
+        "impact": "All twelve users; Rosa couldn't get seven new comments to show twice, and Dev clicked it once in ~44 opportunities. Everyone reads via the RSS feed instead.",
+        "cause": "The banner doesn't anchor to the first new comment and counts a user's own just-posted comments as unread; audit finding PT-04.",
+        "fix": "Make 'Read them' an anchor to the first new comment, stop counting self-comments, or make the feed the official read path with proper read-state.",
+        "status": "open"
+      },
+      {
+        "title": "No field for door, buzzer and access details",
+        "when": "March 20 and repeatedly",
+        "impact": "Rosa spent a morning hunting a buzzer code that was buried under comments; I pasted buzz codes into comments all year; Ben and Ines both kept their own door notes.",
+        "cause": "The event form has no arrival-details field, so 'no code needed' and 'code missing' look identical to guests; audit finding PT-03.",
+        "fix": "Optional 'arrival details' field on the event form, shown only to invited guests and excluded from feeds, calendars and emails, with an explicit 'no code needed' state.",
+        "status": "open"
+      },
+      {
+        "title": "Bring-list toggle and Remove buttons shared one address",
+        "when": "January 3",
+        "impact": "One user (me): trying to remove a duplicate sparkling-water entry first un-claimed it, then re-claimed it, before Remove worked.",
+        "cause": "Both actions POST to the same address, so submitting by address runs the toggle; audit finding PT-07 covers the duplicate claims that caused it.",
+        "fix": "Give each action its own address, and show near-matching entries when someone adds a bring-list item so duplicates don't happen at all.",
+        "status": "open"
+      },
+      {
+        "title": "Parties planned in the group chat before (or instead of) a page existed",
+        "when": "January 4 and mid-March",
+        "impact": "Priya's dinner was planned in chat with hand-corrected headcounts (13→17) and Rosa couldn't RSVP in the app; Rosa's tea was half-arranged in chat and Ines 'ended up saying yes twice.'",
+        "cause": "The chat has tenure and the app's comments start only when a page exists; nobody can make a placeholder while a date is still settling.",
+        "fix": "Partly self-corrected: Priya moved her dinner onto the app after a pointer ('You were right, so much tidier!'). A placeholder or stub page, and the planned door/details fields, would close the gap.",
+        "status": "open"
+      },
+      {
+        "title": "End-of-study survey never arrived on March 31",
+        "when": "March 31",
+        "impact": "All twelve participants; Dev texted three times waiting on it and held off checking twice.",
+        "cause": "The study team's link never appeared in email or the app all day — outside party-time, and not something I could fix.",
+        "fix": "Group-chat heads-up so nobody kept refreshing, direct status texts to Dev, and an April 1 reminder to chase the study team; link to be forwarded the moment it lands.",
+        "status": "open"
+      }
+    ],
+    "support": [
+      {
+        "theme": "Party questions arriving by text instead of the party's comments",
+        "who": [
+          "Sofia"
+        ],
+        "times": 1,
+        "handled": "Answered by text and pointed to the comments on the party page, mentioning the private-to-host option.",
+        "self_service": "She needed nothing else — after learning comments could be private she said she'd use them next time, and she did.",
+        "evidence": [
+          {
+            "quote": "I didn't realize there was a private option, I'll use that next time 🙂",
+            "who": "Sofia",
+            "verified": true
+          }
+        ]
+      },
+      {
+        "theme": "Host permission requests needing my approval",
+        "who": [
+          "Priya",
+          "Dev",
+          "Ben",
+          "Theo",
+          "Sofia"
+        ],
+        "times": 5,
+        "handled": "Approved each within a day via the admin command line and texted the person where to plan; all five used the in-app ask-to-host flow correctly, so the delay was mine, not theirs.",
+        "self_service": "Sofia put it best: requesting permission should just happen in the app without texting me and waiting. Either auto-approve for our group or a faster queue I check daily.",
+        "evidence": [
+          {
+            "quote": "I couldn't create my own party page until Maya flipped a host permission switch — I had to text her to ask, which felt like a small detour",
+            "who": "Sofia",
+            "verified": true
+          }
+        ]
+      },
+      {
+        "theme": "Rosa needed her party page made for her",
+        "who": [
+          "Rosa"
+        ],
+        "times": 1,
+        "handled": "Created Rosa's 62nd Birthday Tea on her behalf (event add, Rosa added as host, 19 guests invited) after she asked; invitations emailed automatically and people RSVP'd on the page.",
+        "self_service": "A guided create flow simple enough that Rosa trusts herself with the buttons — she rated host 2/5 and said she 'wouldn't know where those buttons begin.'",
+        "evidence": [
+          {
+            "quote": "I wouldn't know where those buttons begin, so I had to ask Maya, bless her.",
+            "who": "Rosa",
+            "verified": true
+          }
+        ]
+      },
+      {
+        "theme": "DIY reminders for RSVP deadlines and bring-list shopping",
+        "who": [
+          "Marcus",
+          "Jonah",
+          "Ben"
+        ],
+        "times": 3,
+        "handled": "Nothing to handle — people worked around it with phone alarms, which is them doing the app's job.",
+        "self_service": "Hour-granular reminders (Jonah's 5pm alarm fired at 9am) plus a day-before nudge of what you signed up to bring; audit finding PT-08.",
+        "evidence": [
+          {
+            "quote": "the reminders know days but not hours — set a 5pm alarm n it went off at 9am, twice lol",
+            "who": "Jonah",
+            "verified": true
+          },
+          {
+            "quote": "had to set my own phone reminders for every rsvp deadline. that's me doing the app's job.",
+            "who": "Marcus",
+            "verified": true
+          }
+        ]
+      },
+      {
+        "theme": "Missing study survey link",
+        "who": [
+          "Dev",
+          "Kenji"
+        ],
+        "times": 3,
+        "handled": "Gave Dev status at each check (morning, 2:30pm, evening) so he wasn't stuck refreshing, and posted a group-chat heads-up; set a reminder to chase the study team.",
+        "self_service": "Nothing the app could do — this one was outside party-time entirely.",
+        "evidence": [
+          {
+            "quote": "ngl i can't find the link tho. checked email, checked the app, nothing. is it going out later today or am i blind lol",
+            "who": "Dev",
+            "verified": true
+          }
+        ]
+      },
+      {
+        "theme": "Admin tooling friction when I set up Rosa's tea myself",
+        "who": [
+          "Maya"
+        ],
+        "times": 1,
+        "handled": "Two evenings of --help spelunking; the logs show 13 admin commands on March 22 alone, mostly help lookups and guest-list greps.",
+        "self_service": "Bulk invites (one command for the whole group instead of nineteen separate ones) and a documented recipe for creating an event on someone's behalf.",
+        "evidence": [
+          {
+            "observation": "Inviting 19 guests one invite command at a time is tedious; the same setup would take minutes with a bulk option.",
+            "verified": false
+          }
+        ]
+      }
+    ],
+    "changes": [
+      {
+        "what": "Sent everyone their personal link by individual email on day one (11 emails), not the group chat",
+        "why": "Private links can't go in a shared chat; each person needed their own email, and everyone got in on the first day."
+      },
+      {
+        "what": "Approved five hosts (Priya, Dev, Ben, Theo, Sofia) via the ask-to-host flow",
+        "why": "Each asked in the app for their own party or rotation month; the queue was always just one person and approval took minutes."
+      },
+      {
+        "what": "Created Rosa's 62nd Birthday Tea on her behalf and invited all 12 members plus 7 partners",
+        "why": "Rosa wasn't comfortable with the host flow but wanted the party on the app; invitations went out automatically and RSVPs happened on the page."
+      },
+      {
+        "what": "Removed a duplicate bring-list entry and replied in the comment thread so the change was visible to everyone",
+        "why": "The duplicate came from the toggle/Remove address collision; leaving the fix visible in the app keeps the bring list trustworthy."
+      },
+      {
+        "what": "No settings changes and no snapshots taken all quarter",
+        "why": "Nothing in the configuration needed changing; but zero backups is a gap I own — snapshots exist in the admin tool and I never ran one."
+      }
+    ],
+    "audit_response": [
+      {
+        "finding": "PT-01 (low): RSVP answers can be changed after the deadline, so headcounts never really lock",
+        "decision": "next release",
+        "plan": "Enforce the RSVP deadline on the server with a plain refusal ('RSVPs are closed — message the host'), hide the form after the deadline and after the event ends, and give hosts a reopen/extend option. No evidence this caused a bad headcount this year, but the fix is cheap and protects every future booking."
+      },
+      {
+        "finding": "PT-02 (low): Comments typed on the bring-list page or feed reader silently send nothing",
+        "decision": "fix now",
+        "plan": "Highest-frequency failure of the quarter — it hit at least five people and cost real typed text. Remove the dead form or put a working comment box on the bring-list page; any submit that can't succeed must say so."
+      },
+      {
+        "finding": "PT-03 (low): No standard field for door and access details",
+        "decision": "fix now",
+        "plan": "Already planned before the audit landed: optional arrival-details field on the event form, shown only to invited guests, excluded from feed, calendar and emails, with an explicit host-chosen 'no code needed' state so silence stops being ambiguous."
+      },
+      {
+        "finding": "PT-04 (low): 'Read them' banner doesn't surface new comments",
+        "decision": "fix now",
+        "plan": "The banner lost the trust of all twelve of us in about a week; everyone reads the feed instead. Make it an anchor to the first new comment and stop counting a user's own comments as unread — or retire it and make the feed the official read path."
+      },
+      {
+        "finding": "PT-05 (low): Secret codes leak into every guest's feed when pasted into a comment",
+        "decision": "next release",
+        "plan": "Nudge the poster before sending ('this will go out in everyone's feed — sure?') and note on the comment box that comments are syndicated. I contributed to this by pasting buzz codes into comments all year, so the nudge would have caught me too."
+      },
+      {
+        "finding": "PT-06 (low): A rotated calendar or feed address fails as an anonymous 404",
+        "decision": "next release",
+        "plan": "Serve 410 Gone with a plain-language explanation and email the user their new address at rotation time. One 404 on a calendar address showed up in this quarter's logs; nobody reported being silently cut off, but calendar apps swallow errors, so the email is the part that matters."
+      },
+      {
+        "finding": "PT-07 (low): Bring list accepts duplicate claims with no conflict warning",
+        "decision": "next release",
+        "plan": "Show near-matching entries when someone types a bring-list item and offer a co-claim; pair with giving each action its own address so the toggle/Remove collision I hit on January 3 can't recur."
+      },
+      {
+        "finding": "PT-08 (low): Reminders fire at day granularity, not hour granularity",
+        "decision": "next release",
+        "plan": "Let users set a reminder hour, and check the scheduler's timezone handling. Jonah hit this twice and Marcus and Ben built their own reminders — three of twelve doing the app's job by hand is a real gap."
+      },
+      {
+        "finding": "PT-09 (info): Login links are the default but are forwardable bearer credentials",
+        "decision": "later",
+        "plan": "Prompt passkey enrollment on first sign-in and present the emailed link as fallback. Agreeing with Kenji's direction, but ranking it after the usability fixes — nobody's link actually leaked this year, and Rosa finds sign-in the hard part, so passkey prompts must not make her first run-in worse. The reset flow stays as is."
+      }
+    ],
+    "plan": [
+      {
+        "item": "Fix or kill the 'Read them' banner; anchor it to the first new comment and stop counting self-comments",
+        "why": "All twelve users bypassed it within a week; Rosa hit it twice and Dev clicked it once in ~44 chances.",
+        "measure": "By the summer rotation, no survey comment mentions unread comments failing; Rosa reports new comments appearing when she opens a page.",
+        "priority": "high"
+      },
+      {
+        "item": "Remove the dead comment form on the bring-list page and put a working comment box there",
+        "why": "At least five people lost typed comments to silent failure this quarter.",
+        "measure": "No comment submissions silently no-op in the logs; nobody mentions lost comments in the next survey round.",
+        "priority": "high"
+      },
+      {
+        "item": "Add the arrival-details field with an explicit 'no code needed' state",
+        "why": "Buzzer codes had no home, so Rosa went hunting and hosts pasted codes into comments and feeds.",
+        "measure": "Every event created after the change has the field filled or explicitly 'no code needed'; no door questions in the group chat all season.",
+        "priority": "high"
+      },
+      {
+        "item": "Make event creation simple enough that Rosa can do it herself",
+        "why": "Rosa rated host 2/5 and had to ask me to make her page; Sofia also felt the permission detour.",
+        "measure": "Rosa creates her next party page herself; host-permission requests no longer come with a text asking me to hurry.",
+        "priority": "high"
+      },
+      {
+        "item": "Run a snapshot (backup) after every party is set up, and monthly regardless",
+        "why": "Zero backups all quarter — the one thing that would turn a home-server failure into a lost year.",
+        "measure": "At least 10 snapshots logged across next year; at least one restore tested.",
+        "priority": "high"
+      },
+      {
+        "item": "Hour-granular reminders plus a day-before nudge of what you signed up to bring",
+        "why": "Jonah, Marcus and Ben all ran their own reminder systems because the app only knows days.",
+        "measure": "Nobody reports setting phone reminders for RSVP deadlines or shopping in the next survey.",
+        "priority": "medium"
+      },
+      {
+        "item": "Give the feed proper read-state and add a per-event RSS feed",
+        "why": "The feed is the de facto read path but re-surfaces absorbed comments; Theo would subscribe to a per-event feed today.",
+        "measure": "Feed items stop repeating as new; Theo has a per-event subscription within a week of release.",
+        "priority": "medium"
+      },
+      {
+        "item": "Bulk invites — one command or one click for the whole group",
+        "why": "Nineteen separate invite commands for Rosa's tea; also my own top wish in the survey.",
+        "measure": "A whole-group party can be created and invited in under five minutes by one person.",
+        "priority": "medium"
+      },
+      {
+        "item": "Show 'last used' on private links, and email users their new calendar/feed address when rotated",
+        "why": "A guest who suspects their link traveled has no way to check; a rotated address currently dies as an anonymous 404.",
+        "measure": "The /me page shows last-used times; rotation emails reach the affected person.",
+        "priority": "low"
+      },
+      {
+        "item": "Larger text and buttons, and bigger visual anchors for Reply buttons",
+        "why": "Rosa taps the wrong thing and has to find her way back; Dev's reply once landed on the wrong thread.",
+        "measure": "Rosa's access score rises from 4; no misfiled replies on busy comment pages next year.",
+        "priority": "low"
+      }
+    ],
+    "went_well": [
+      "Zero server errors in 75 days and 1683 page views, with only 4 pages refused or not found.",
+      "Everyone got in on day one with their private link, and three people subscribed to the calendar unprompted.",
+      "The ask-to-host flow worked five times without a hitch — every host request arrived in the app, not by begging me in chat.",
+      "The secret-code rule held for three months: codes appeared only on party pages and never leaked into emails, calendars or feeds by design.",
+      "Invitations, RSVPs and bring lists did the counting that the group chat used to do by hand — Priya's verdict after moving her dinner onto the app: 'You were right, so much tidier!'",
+      "RSVP, who's-coming and notice scored 4 or 5 from every single respondent — the core loop works for everyone."
+    ],
+    "closing": "The app did its job whenever a party page existed; next year's work is making sure every party starts on the page, and that the small failures that cost people typed words and Saturday mornings can't happen again."
+  },
+  "numbers": {
+    "days": 75,
+    "people": 12,
+    "page_views": 1683,
+    "ok_pages": 1596,
+    "client_errors": 4,
+    "server_errors": 0,
+    "unreachable": 83,
+    "errors": [
+      {
+        "page": "[404] /events/5/bring/35/edit",
+        "times": 1
+      },
+      {
+        "page": "[404] /calendar/….ics",
+        "times": 1
+      },
+      {
+        "page": "[404] /events/5/rsvp",
+        "times": 1
+      },
+      {
+        "page": "[403] /events/new",
+        "times": 1
+      }
+    ],
+    "app_emails": 148,
+    "emails_by_kind": {
+      "invitations": 109,
+      "changes and other": 17,
+      "announcements": 12,
+      "replies": 10
+    },
+    "admin_commands": 59,
+    "commands_by_name": {
+      "--event": 20,
+      "--help": 9,
+      "list": 6,
+      "allow-events": 5,
+      "add": 5,
+      "export": 4,
+      "requests": 4,
+      "(none)": 3,
+      "event": 2,
+      "6": 1
+    },
+    "snapshots": 0,
+    "messages_to_admin": 38,
+    "notes_logged": 17
+  },
+  "run": "trial-3m-rc4",
+  "from": "2027-01-01",
+  "to": "2027-03-31",
+  "admin": {
+    "name": "Maya Lindqvist",
+    "job": "IT service manager at a hospital"
+  },
+  "audit_ids": [
+    "PT-01",
+    "PT-02",
+    "PT-03",
+    "PT-04",
+    "PT-05",
+    "PT-06",
+    "PT-07",
+    "PT-08",
+    "PT-09"
+  ],
+  "people": [
+    {
+      "key": "maya",
+      "first": "Maya"
+    },
+    {
+      "key": "theo",
+      "first": "Theo"
+    },
+    {
+      "key": "priya",
+      "first": "Priya"
+    },
+    {
+      "key": "jonah",
+      "first": "Jonah"
+    },
+    {
+      "key": "ines",
+      "first": "Ines"
+    },
+    {
+      "key": "marcus",
+      "first": "Marcus"
+    },
+    {
+      "key": "sofia",
+      "first": "Sofia"
+    },
+    {
+      "key": "kenji",
+      "first": "Kenji"
+    },
+    {
+      "key": "rosa",
+      "first": "Rosa"
+    },
+    {
+      "key": "ben",
+      "first": "Ben"
+    },
+    {
+      "key": "hannah",
+      "first": "Hannah"
+    },
+    {
+      "key": "dev",
+      "first": "Dev"
+    }
+  ]
+}

@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>party-time: outside audit, January–March 2027</title>
+<style>
+:root {
+  --paper: #f7f6f2; --ink: #1d2126; --dim: #5d6670; --rule: #d9d6cc; --card: #ffffff;
+  --crit: #8e1b1b; --high: #c2410c; --med: #b7791f; --low: #2f6f8f; --info: #4b5563;
+  --ok: #2e7d4f; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #15181c; --ink: #e6e3dc; --dim: #9aa3ad; --rule: #2c3137; --card: #1c2025;
+          --crit: #f07171; --high: #f59e5b; --med: #e5c35a; --low: #6cb4d9; --info: #a3aab3; --ok: #6fcf97; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.55 var(--sans); }
+main { max-width: 880px; margin: 0 auto; padding: 40px max(18px, env(safe-area-inset-left)) 80px; }
+.classification { font: 600 11px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--dim);
+  border-top: 3px solid var(--ink); padding-top: 10px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+h1 { font-size: clamp(26px, 5vw, 38px); line-height: 1.15; margin: 22px 0 6px; letter-spacing: -.01em; }
+.sub { color: var(--dim); font-size: 17px; margin: 0 0 22px; }
+.meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1px; background: var(--rule);
+  border: 1px solid var(--rule); margin: 0 0 32px; }
+.meta div { background: var(--card); padding: 10px 14px; }
+.meta b { display: block; font: 600 10.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+.rating { font-weight: 700; text-transform: capitalize; }
+h2 { font: 700 12px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--dim);
+  border-bottom: 1px solid var(--rule); padding-bottom: 6px; margin: 40px 0 14px; }
+.summary li { margin: 4px 0; }
+.counts { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 16px; }
+.count { border: 1px solid var(--rule); background: var(--card); padding: 6px 12px; font: 13px var(--mono); }
+.count b { font-size: 18px; margin-right: 6px; }
+.sev { display: inline-block; font: 700 10.5px var(--mono); letter-spacing: .08em; text-transform: uppercase;
+  padding: 2px 7px; border-radius: 3px; color: #fff; white-space: nowrap; }
+.sev.critical { background: var(--crit); } .sev.high { background: var(--high); } .sev.medium { background: var(--med); }
+.sev.low { background: var(--low); } .sev.info { background: var(--info); }
+@media (prefers-color-scheme: dark) { .sev { color: #15181c; } }
+.table-wrap { overflow-x: auto; border: 1px solid var(--rule); background: var(--card); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font: 600 10.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+tr:last-child td { border-bottom: 0; }
+td.id, .finding .id { font-family: var(--mono); color: var(--dim); white-space: nowrap; }
+td a { color: inherit; }
+.finding { background: var(--card); border: 1px solid var(--rule); border-left: 4px solid var(--info); padding: 16px 18px; margin: 0 0 16px; }
+.finding.critical { border-left-color: var(--crit); } .finding.high { border-left-color: var(--high); }
+.finding.medium { border-left-color: var(--med); } .finding.low { border-left-color: var(--low); }
+.finding h3 { margin: 6px 0 8px; font-size: 18px; line-height: 1.3; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font: 12px var(--mono); color: var(--dim); }
+.tags span.tag { border: 1px solid var(--rule); padding: 1px 7px; border-radius: 3px; }
+.finding dl { display: grid; grid-template-columns: 120px 1fr; gap: 6px 14px; margin: 12px 0 0; }
+.finding dt { font: 600 10.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); padding-top: 3px; }
+.finding dd { margin: 0; min-width: 0; }
+.evidence { margin: 0; padding: 0; list-style: none; }
+.evidence li { border-left: 2px solid var(--rule); padding: 2px 0 2px 10px; margin: 0 0 6px; }
+.evidence q { font-style: italic; }
+.unverified { font: 11px var(--mono); color: var(--high); margin-left: 6px; }
+.positives li::marker { content: "✓  "; color: var(--ok); }
+.closing { margin-top: 40px; font-size: 17px; border-top: 3px solid var(--ink); padding-top: 14px; }
+.foot { margin-top: 18px; color: var(--dim); font: 12px var(--mono); }
+@media (max-width: 560px) { .finding dl { grid-template-columns: 1fr; } .finding dt { padding-top: 8px; } }
+</style>
+</head>
+<body>
+<main id="report"></main>
+<script id="data" type="application/json">{"report": {"title": "party-time: outside audit, January–March 2027", "subtitle": "Findings from a three-month guest-side review by Kenji Mori", "overall": "low", "overall_reason": "No security holes, data leaks, or broken access were found; every confirmed finding is a consistency or usability defect that inconveniences hosts and guests but exposes nothing sensitive.", "summary": ["The app's security fundamentals are sound: passkeys work, the link reset flow is well designed, sensitive details stay out of feeds and calendars by design, and I found no way to see or change anything that wasn't mine.", "The real defects are integrity and coordination bugs: the RSVP deadline is display-only, comments typed on the wrong page silently vanish, and the 'read new comments' banner doesn't surface comments.", "The biggest gap is a missing structured field for door/access details, which left guests guessing and pushed logistics into comments and the group chat.", "Nothing here needs an emergency fix; most fixes are small and can ship whenever.", "The group's trust scores (mostly 4s and 5s) match what I found: people trust the app, they just bump into small frictions."], "scope": "I tested party-time from the outside as one guest, from January 1 to March 31, 2027: my own account only, using my passkey, my feed and calendar subscriptions, and pages I was legitimately invited to. I did not read the source code, touch anyone else's account, or attempt anything that could flood or break the site.", "findings": [{"title": "RSVP answers can be changed after the deadline and even after the event ends, so a host's headcount is never really locked", "severity": "low", "status": "confirmed", "area": "data", "description": "The RSVP deadline shown on an event page ('Please answer by...') is display-only; the server accepts RSVP changes after the deadline with no error or warning. The form also stays fully open and editable after the event itself has ended, on a page that still says 'You can still answer.' A guest who flips a 'yes' to a 'no' after the cutoff is silently counted.", "impact": "Hosts plan food and space on a number the app told them was locked, and a retroactive change corrupts the final headcount with no trace.", "evidence": [{"observation": "Feb 17, 2027, 9:05pm, signed in via passkey: submitted POST /events/5/rsvp with identical values after the 9:00pm cutoff; server returned 200 with '✓ Your RSVP is saved: you're going, bringing Mei. 12 going + 6 guests now' and no warning.", "verified": false}, {"observation": "Jan 10, 2027, ~9:20pm, seven hours after New Year Recovery Brunch ended: /events/1/rsvp returned the full live RSVP form, with 'You can still answer' and the live count '12 going + 7 guests'. I did not submit a change.", "verified": false}], "recommendation": "Enforce the deadline on the server: when POST /events/{id}/rsvp arrives, compare it to the event's rsvp_deadline and refuse past it with 'RSVPs are closed — message the host.' Hide or disable the form after the deadline (and after the event ends), and give hosts a way to reopen or extend for real-life late changes. If the deadline is advisory only, say so on the page.", "effort": "small", "id": "PT-01"}, {"title": "Typing a comment on the bring-list page (or from the feed reader) silently sends nothing, so people lose what they wrote", "severity": "low", "status": "confirmed", "area": "other", "description": "The bring-list page renders a form that looks like a comment box but has no content field; submitting it does nothing, with no error. Multiple guests hit this and each one lost a typed comment rather than retrying.", "impact": "Silent failure on the app's core communication feature means lost messages and people drifting back to the group chat for logistics.", "evidence": [{"observation": "My own attempt: the form on the bring-list page submitted nothing — the form had no content field.", "verified": false}, {"quote": "typed a comment once, hit the button, nothing happened. wasn't gonna retype it", "who": "Marcus", "verified": true}, {"quote": "Twice I tried to post a comment while still on the bring list page and it didn't send — had to go back and do it again", "who": "Priya", "verified": true}], "recommendation": "Either put a working comment box on the bring-list page or remove the dead form and link to the event page's comment box. Any submit action that can't succeed should say so instead of failing silently.", "effort": "small", "id": "PT-02"}, {"title": "There is no standard field for door and access details, so guests can't tell 'no code needed' from 'code missing'", "severity": "low", "status": "confirmed", "area": "other", "description": "Event pages have no structured field for arrival details (buzzer, door code, parking, floor), so each host improvises. Maya's March 14 event had a buzzer code in its details; Theo's March 20 event had none — and Rosa spent the morning hunting a page for a code that never existed, then had to ask in comments.", "impact": "Day-of anxiety for guests, questions the host has to field on party morning, and access details scattered in comment prose where they can get buried.", "evidence": [{"observation": "Mar 20, 2027, ~10:50am: Rosa's 9:15am comment on Theo's St. Patrick's Pub Quiz asked for the buzzer code; I opened /events/7 as an invited guest and confirmed the page shows the full street address but no door or buzzer code anywhere. Maya's /events/6 page, by contrast, did include a buzzer code, correctly kept out of feed and calendar exports.", "verified": false}, {"quote": "No field for door/buzzer/access details — Kenji's audit flagged it too, and I've been pasting buzz codes into comments all year", "who": "Maya", "verified": true}, {"quote": "I had to ask Theo my buzzer question and then hunt for the answer.", "who": "Rosa", "verified": true}], "recommendation": "Add an optional 'arrival details' field to event creation (door code, buzzer, parking notes), shown on the page to invited guests but excluded from feed and calendar exports, the way Maya's code was. Give it two explicit states — a filled-in code, or a host-chosen 'no code needed — just knock' — and prompt the host to fill it in (or confirm none is needed) when the RSVP deadline passes.", "effort": "medium", "id": "PT-03"}, {"title": "The 'Read new comments' banner doesn't surface the new comments, so unread comments stay unread", "severity": "low", "status": "confirmed", "area": "feeds", "description": "On a long thread, the banner link 'N new comments — Read them' reloads the page at the top instead of jumping to the new comments, which sit in an elided middle section. The whole group learned to bypass it and read via the RSS feed instead; Dev clicked it once in roughly 44 opportunities, as a deliberate test.", "impact": "People miss the comments the app told them about — including logistical answers — and the banner trains everyone to ignore it.", "evidence": [{"observation": "Feb 16, ~7:25am, signed in via passkey: on /events/5 the banner said '3 new comments. [Read them]'; clicking it and /events/5/comments both returned the same page with the same elided middle. I had to read Theo's comment in my RSS feed.", "verified": false}, {"quote": "I clicked it exactly once in ~44 opportunities and that was a deliberate last-day test. It failed to surface new comments reliably, counted my own just-posted comments as unread, and the whole group bypassed it.", "who": "Dev", "verified": true}, {"quote": "The comments! Twice — at Ben's cook-off and Theo's quiz — it told me there were seven new comments and they simply would not show themselves.", "who": "Rosa", "verified": true}], "recommendation": "Make 'Read them' an anchor to the first new comment (e.g. #comment-<id>), or paginate the thread newest-first. Don't count a user's own just-posted comments as unread for them.", "effort": "small", "id": "PT-04"}, {"title": "Secret codes leak into every guest's feed when a host pastes them into a comment", "severity": "low", "status": "confirmed", "area": "links", "description": "The event page promises the secret code stays out of feeds, and the app enforces that for the structured field — but comments are syndicated to every guest's feed, so a host who types the code into a comment defeats the control without knowing. The comment also outlives the code's 12-hour display window in feed history.", "impact": "Exposure stays within invited guests (feeds are per-person private links), so harm is minimal, but the control is only as strong as the host's discipline — and Maya reports pasting buzz codes into comments all year.", "evidence": [{"observation": "Feb 9, ~11:35am: /events/4 showed '🔑 Secret code: Buzz 305' with the note that it isn't in emails, calendars or feeds — yet my RSS feed delivered Dev's 8:27am comment containing 'doors at 7, buzz 305', the same code in full text.", "verified": false}], "recommendation": "When a comment's text contains the event's secret code, nudge the poster ('this will go out in everyone's feed — sure?') or redact the code string from feed items. At minimum, note on the comment box that comments are syndicated.", "effort": "small", "id": "PT-05"}, {"title": "A dead calendar or feed address fails as an anonymous 404, so a user can silently stop seeing parties", "severity": "low", "status": "suspected", "area": "feeds", "description": "My phone held two calendar subscriptions; one worked, the other returned 404, and the calendar app never surfaced the failure — a dead subscription just shows nothing. I can't reconstruct why the second URL died (probably my own early setup or a reset), so the cause is unknown; the silent-failure mode is the finding.", "impact": "If a calendar or feed address is ever rotated or lost, the user's calendar quietly goes blank with no signal anywhere — they'd miss parties without knowing why.", "evidence": [{"observation": "Feb 15, ~7:45am: /calendar/e58e...ics returned 404 ('We couldn't show you this page...') while /me showed my current working address, /calendar/a1f5...ics, which returned a full VCALENDAR. My feed token from the same era still worked, so this was not a global regeneration.", "verified": false}], "recommendation": "When a calendar or feed address is rotated, serve 410 Gone with a plain-language explanation ('this address was reset — get the new one on Your link and settings'), and email the user their new address at rotation time. Calendar apps ignore most client-side errors, so the email is the part that actually reaches people.", "effort": "small", "id": "PT-06"}, {"title": "Bring list accepts duplicate claims with no conflict warning", "severity": "low", "status": "confirmed", "area": "other", "description": "Two guests claimed the same item with identical text and the app accepted both without warning. Harmless this time (extra naan), but the bring list is the app's core coordination feature and silent duplicates defeat it.", "impact": "Two people bring the same thing and something else goes unclaimed; small stakes, but it erodes trust in the list.", "evidence": [{"observation": "Feb 9, ~11:35am: the bring list on /events/4 showed two identical entries, 'Garlic naan + a stack of plain (Sam is on delivery duty)' — Theo and Marcus, listed separately; Ines's 9:40am comment flagged the same duplication.", "verified": false}], "recommendation": "When someone types a bring-list item, show near-matching existing entries and offer to co-claim one instead of adding a duplicate. Exact-string matching is easy; fuzzy matching is a bonus.", "effort": "small", "id": "PT-07"}, {"title": "Reminders fire at day granularity, not hour granularity", "severity": "low", "status": "suspected", "area": "reliability", "description": "At least one guest set reminders with specific times and got them at the wrong time of day, more than once, and ended up setting his own phone reminders for every RSVP deadline. I did not reproduce this myself, so it's a lead, not a confirmed bug.", "impact": "People set alarms outside the app because the app's reminders can't be trusted with times, which defeats their purpose.", "evidence": [{"quote": "the reminders know days but not hours — set a 5pm alarm n it went off at 9am, twice lol", "who": "Jonah", "verified": true}, {"quote": "had to set my own phone reminders for every rsvp deadline. that's me doing the app's job", "who": "Marcus", "verified": true}], "recommendation": "Let users set a reminder time (hour, not just day), and check the scheduler's timezone handling against each device's.", "effort": "small", "id": "PT-08"}, {"title": "Login links are the default, but a login link is a bearer credential sitting in an inbox, forwardable forever", "severity": "info", "status": "confirmed", "area": "sign-in", "description": "Sign-in is by emailed link by default, with passkeys available but opt-in. The reset flow mitigates the risk well (rotation signs out every device, revokes passkeys, invalidates the old link, and is rate-limited), but during the whole study not one email sent was a sign-in link and nobody got stranded — the mitigation worked. Still, passkeys should be the default and the link the fallback.", "impact": "A forwarded or leaked link signs anyone in until it's rotated; in this group nobody was hurt, and Rosa in particular found any sign-in a trial.", "evidence": [{"observation": "Logs: 148 emails from the app, 0 of them sign-in links; 'That link has expired' 0 times; 'This link is someone else's' 0 times.", "verified": false}, {"quote": "Signing in made my heart sink every time. Anything that asks for a password is a small trial for me.", "who": "Rosa", "verified": true}], "recommendation": "Prompt passkey enrollment on first sign-in (most phones support it with a fingerprint or face), and present the emailed link as the fallback rather than the front door. The reset flow is already excellent — keep it as is.", "effort": "small", "id": "PT-09"}], "positives": ["Passkeys work alongside magic links, with enrollment, password setup, and a rate-limited reset flow all available from the settings page.", "The lost-phone reset flow is genuinely well designed: rotation signs out every other device, revokes passkeys, invalidates the old link (opening the old link signs a browser out), is rate-limited to once per 5 minutes, and leaves feed and calendar subscriptions working because they can't authenticate anyone.", "Sensitive details are correctly kept out of feeds and calendars by design: I verified Maya's buzzer code appeared on the event page but nowhere in my Atom feed or ICS file, and the calendar description just says 'the buzzer code is on the party page.'", "The private link expires after 90 days of disuse with email sign-in as fallback, limiting the damage of a leaked-but-forgotten link.", "Reliability was excellent in practice: 1,683 page views with only 4 error pages, zero expired-link or wrong-person link errors, and every one of the twelve stayed signed in without incident for three months.", "No tracking of any kind, which is the right call for a party app and worth keeping."], "limitations": ["I tested from the outside, as one guest, without the source code — server-side logic was inferred only from what the app showed me.", "I stayed strictly within my own account and my own invitations, so findings about other people's experiences come from the end-of-study survey, not from my own reproduction.", "The study ran January through March with roughly monthly events; bugs that only appear with rarer flows (larger guest lists, other hosts' configurations) may not have surfaced.", "The reminder-timing and dead-calendar findings are suspected, not confirmed — I couldn't reproduce the cause in either case.", "App logs were shared with me secondhand; I couldn't query them myself."], "closing": "Nothing here is on fire — fix the RSVP enforcement and the silent comment form first, and party-time will be doing right by a group that already trusts it."}, "numbers": {"findings_logged": 12, "page_views": 1683, "error_pages": 4, "errors": [{"page": "[404] /events/5/bring/35/edit", "who": "dev", "times": 1}, {"page": "[404] /calendar/….ics", "who": "kenji", "times": 1}, {"page": "[404] /events/5/rsvp", "who": "kenji", "times": 1}, {"page": "[403] /events/new", "who": "sofia", "times": 1}], "sign_in_emails": 0, "expired_link_pages": 0, "sign_in_first_pages": 0, "whose_link_pages": 0, "app_emails": 148}, "run": "trial-3m-rc4", "from": "2027-01-01", "to": "2027-03-31", "auditor": {"name": "Kenji Mori", "job": "application security engineer"}, "people": [{"key": "maya", "first": "Maya"}, {"key": "theo", "first": "Theo"}, {"key": "priya", "first": "Priya"}, {"key": "jonah", "first": "Jonah"}, {"key": "ines", "first": "Ines"}, {"key": "marcus", "first": "Marcus"}, {"key": "sofia", "first": "Sofia"}, {"key": "kenji", "first": "Kenji"}, {"key": "rosa", "first": "Rosa"}, {"key": "ben", "first": "Ben"}, {"key": "hannah", "first": "Hannah"}, {"key": "dev", "first": "Dev"}]}</script>
+<script>
+const D = JSON.parse(document.getElementById("data").textContent);
+const R = D.report;
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const SEV = ["critical", "high", "medium", "low", "info"];
+const sev = s => `<span class="sev ${esc(SEV.includes(s) ? s : "info")}">${esc(s || "info")}</span>`;
+const list = xs => (xs || []).map(x => `<li>${esc(x)}</li>`).join("");
+const findings = R.findings || [];
+const counts = SEV.map(s => [s, findings.filter(f => f.severity === s).length]).filter(([, n]) => n);
+const fmt = d => d ? new Date(d + "T12:00:00").toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" }) : "";
+
+document.getElementById("report").innerHTML = `
+  <div class="classification"><span>Security &amp; reliability audit</span><span>For Maya · party-time</span></div>
+  <h1>${esc(R.title)}</h1>
+  <p class="sub">${esc(R.subtitle)}</p>
+  <div class="meta">
+    <div><b>Auditor</b>${esc(D.auditor.name)}, ${esc(D.auditor.job)}</div>
+    <div><b>Period</b>${esc(fmt(D.from))} – ${esc(fmt(D.to))}</div>
+    <div><b>Overall risk</b><span class="rating">${esc(R.overall)}</span></div>
+    <div><b>Findings</b>${findings.length} (${D.numbers.findings_logged} notes logged)</div>
+  </div>
+  <p><b>Why ${esc(R.overall)}:</b> ${esc(R.overall_reason)}</p>
+
+  <h2>Summary</h2>
+  <ul class="summary">${list(R.summary)}</ul>
+
+  <h2>Scope and method</h2>
+  <p>${esc(R.scope)}</p>
+
+  <h2>Findings at a glance</h2>
+  <div class="counts">${counts.map(([s, n]) => `<span class="count"><b>${n}</b>${sev(s)}</span>`).join("")}</div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Finding</th><th>Severity</th><th>Status</th><th>Area</th></tr></thead>
+    <tbody>${findings.map(f => `<tr><td class="id">${esc(f.id)}</td><td><a href="#${esc(f.id)}">${esc(f.title)}</a></td>
+      <td>${sev(f.severity)}</td><td>${esc(f.status)}</td><td>${esc(f.area)}</td></tr>`).join("")}</tbody>
+  </table></div>
+
+  <h2>Findings in detail</h2>
+  ${findings.map(f => `<article class="finding ${esc(f.severity)}" id="${esc(f.id)}">
+    <div class="tags"><span class="id">${esc(f.id)}</span>${sev(f.severity)}<span class="tag">${esc(f.status)}</span><span class="tag">${esc(f.area)}</span><span class="tag">effort: ${esc(f.effort)}</span></div>
+    <h3>${esc(f.title)}</h3>
+    <p>${esc(f.description)}</p>
+    <dl>
+      <dt>Impact</dt><dd>${esc(f.impact)}</dd>
+      <dt>Evidence</dt><dd><ul class="evidence">${(f.evidence || []).map(e => e.quote
+        ? `<li><q>${esc(e.quote)}</q> — ${esc(e.who)}${e.verified ? "" : `<span class="unverified">(couldn't match these words to what anyone wrote)</span>`}</li>`
+        : `<li>${esc(e.observation)}</li>`).join("")}</ul></dd>
+      <dt>Recommendation</dt><dd>${esc(f.recommendation)}</dd>
+    </dl>
+  </article>`).join("")}
+
+  <h2>Done well</h2>
+  <ul class="positives">${list(R.positives)}</ul>
+
+  <h2>Limitations</h2>
+  <ul>${list(R.limitations)}</ul>
+
+  <h2>From the logs</h2>
+  <ul>
+    <li>${D.numbers.page_views} page views, ${D.numbers.error_pages} error pages</li>
+    <li>${D.numbers.app_emails} emails from the app, ${D.numbers.sign_in_emails} of them sign-in links</li>
+    <li>"That link has expired" shown ${D.numbers.expired_link_pages} times; "Sign in to see this page" ${D.numbers.sign_in_first_pages} times; someone else's link opened ${D.numbers.whose_link_pages} times</li>
+  </ul>
+
+  <p class="closing">${esc(R.closing)}</p>
+  <p class="foot">Run ${esc(D.run)} · quotes are checked against what people wrote; observations are the auditor's own.</p>`;
+</script>
+</body>
+</html>
