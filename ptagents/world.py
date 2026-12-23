@@ -225,8 +225,13 @@ class PageParser(HTMLParser):
              "ul", "ol", "br", "tr", "table", "fieldset", "legend", "dd", "dt", "blockquote", "pre", "details",
              "summary"}
 
-    def __init__(self):
+    # Marks where the element a link's #fragment names starts, so the page
+    # can be shown from there, as a browser scrolls to it.
+    MARK = "\x00"
+
+    def __init__(self, target: str = ""):
         super().__init__(convert_charrefs=True)
+        self.target = target
         self.out: list[str] = []
         self.links: list[str] = []
         self.forms: list[Form] = []
@@ -260,6 +265,8 @@ class PageParser(HTMLParser):
             self.skip += 1
         if self.skip:
             return
+        if self.target and a.get("id") == self.target and self.MARK not in self.out:
+            self.out.append(self.MARK)
         if tag == "title":
             self.in_title = True
         if tag in self.BLOCK:
@@ -449,27 +456,36 @@ class Browser:
         self.jar = http.cookiejar.CookieJar()
         self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.jar))
         self.url = None
+        # The page as last fetched, so a #link on it scrolls instead of
+        # loading it again (which a browser doesn't do either).
+        self.page: tuple[int, str] | None = None
         self.links: list[str] = []
         self.forms: list[Form] = []
 
     def _render(self, status: int, url: str, body: str) -> str:
-        p = PageParser()
+        fragment = urllib.parse.urlsplit(url).fragment
+        p = PageParser(urllib.parse.unquote(fragment))
         p.feed(body)
-        self.url = url
+        self.url, self.page = url, (status, body)
         self.links = [urllib.parse.urljoin(url, h) for h in p.links]
         self.forms = p.forms
         text = p.text()
+        at = text.find(p.MARK)
+        text = text.replace(p.MARK, "")
+        if at > 0:
+            # A #link: the browser scrolls down to what it names. Keep the
+            # page's first line, so it's still clear what page this is.
+            first = text.split("\n", 1)[0]
+            text = (f"{first}\n\n…(the link scrolls you down past {at:,} characters, to here)…\n\n"
+                    + text[at:].lstrip())
         if len(text) > self.MAX_TEXT:
-            # Keep the top (what the page is) and the bottom (the newest
-            # comments, which come last): skipping the middle is what
-            # scrolling past older ones looks like.
-            head, tail = self.MAX_TEXT * 2 // 5, self.MAX_TEXT * 3 // 5
-            cut = text.find("\n", head)
-            cut = head if cut < 0 or cut > head + 300 else cut
-            start = text.find("\n", len(text) - tail)
-            start = len(text) - tail if start < 0 else start + 1
-            text = (text[:cut] + f"\n\n…(you scroll past {len(text[cut:start]):,} characters: older comments and the "
-                    "like; the top and the bottom of the page are shown)…\n\n" + text[start:])
+            # A phone shows the top first; the newest comments come right
+            # after the comment box, near the top. Older ones are below.
+            cut = text.find("\n", self.MAX_TEXT - 300)
+            cut = self.MAX_TEXT if cut < 0 or cut > self.MAX_TEXT else cut
+            text = (text[:cut] + f"\n\n…({len(text) - cut:,} more characters below: older comments and the like. "
+                    "The page's links and forms are all listed, and a link to a part of the page (#...) "
+                    "scrolls to it)…")
         subs = [f"link {i + 1} → {h}" for i, h in enumerate(self.links)
                 if h.startswith("webcal:") or "/feed/" in h or "/calendar/" in h]
         if subs:
@@ -485,6 +501,9 @@ class Browser:
             url = self.server.base + url
         if not url.startswith(self.server.base):
             return "That address isn't party-time; this browser only opens the party-time site."
+        here, there = urllib.parse.urldefrag(self.url or ""), urllib.parse.urldefrag(url)
+        if self.page and there.fragment and here.url == there.url:
+            return self._render(self.page[0], url, self.page[1])
         return self._render(*self.server.fetch(self.opener, when, url))
 
     def _passkey(self, when: datetime, f: Form) -> str:
@@ -538,6 +557,27 @@ class Browser:
                 return i
         return 0
 
+    def go_to_form(self, when: datetime, ref) -> tuple[int, str]:
+        """find_form, but a form named by its address that isn't on this page
+        is looked for up the address (/events/3/comments: on /events/3), and
+        the browser goes there, as a person goes back to the comment box.
+        Returns the form's number (0: nowhere) and a note saying it moved."""
+        n, ref = self.find_form(ref), str(ref).strip()
+        path = urllib.parse.urlsplit(ref).path.rstrip("/")
+        if n or ref.isdigit() or not path.startswith("/"):
+            return n, ""
+        before = (self.page, self.url)
+        parts = path.split("/")
+        for k in range(len(parts) - 1, 1, -1):
+            parent = "/".join(parts[:k])
+            self.open(when, parent)
+            n = self.find_form(ref)
+            if n:
+                return n, f"(That form isn't on the page you were on, so you go to {parent}, where it is.)\n\n"
+        if before[0]:
+            self._render(before[0][0], before[1], before[0][1])
+        return 0, ""
+
     def submit(self, when: datetime, n: int, values: dict) -> str:
         if not 1 <= n <= len(self.forms):
             have = (f"it has {len(self.forms)}: forms 1–{len(self.forms)}" if len(self.forms) > 1
@@ -561,7 +601,12 @@ class Browser:
                 hint = (f" The form with those fields is form {fits[0]}"
                         + (f" (button {g.buttons[0]!r})" if g.buttons else "")
                         + ": form numbers follow the page, and change when it does.")
-            return (f"(Nothing was sent: form {n} has no field {', '.join(repr(u) for u in unknown)}.{hint} "
+            party = re.match(r"/events/(\d+)", urllib.parse.urlsplit(self.url or "").path)
+            if not fits and "content" in values and party:
+                hint = (f" There's no comment box on this page: comments go on the party's page. Submit form "
+                        f"\"/events/{party[1]}/comments\" and your browser takes you there.")
+            return (f"(Nothing was sent, so it isn't posted: form {n} has no field "
+                    f"{', '.join(repr(u) for u in unknown)}.{hint} "
                     f"Here's form {n} as it is:)\n{describe_form(n, f)}")
         for x in f.fields:
             v = values.get(x.name)

@@ -326,7 +326,8 @@ def group_description() -> str:
         "In December, Maya set up party-time, a small invite-only party app, on her home server, so the group "
         f"could stop planning everything in the group chat. All twelve of you agreed to take part in {study_span()}. "
         "The study asks you to live your life normally and use the app only as much as you naturally would. "
-        f"You'll fill in a survey about it when the study ends, on {study_end():%B %-d}.",
+        f"The study ends on {study_end():%B %-d}. The study team sends a survey about it after that, once the "
+        "study is over, so there's nothing to look for or wait on before then: not in email, and not in the app.",
         "",
         "One hope the study team has: that you talk about each party in the comments on its page in the app, "
         "where everyone invited can see them, rather than in the group chat. That's where questions and plans "

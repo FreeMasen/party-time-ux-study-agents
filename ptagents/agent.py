@@ -394,15 +394,22 @@ class Agent:
             return page, f"clicked a link → {page.splitlines()[0]}"
         if name == "submit_form":
             b = self.browser(args)
-            n = b.find_form(args.get("form", 0))
-            action = b.forms[n - 1].action if 1 <= n <= len(b.forms) else "?"
             fields = args.get("fields") or {}
+            if isinstance(fields, str):
+                # Some models send the object as JSON text; a person's
+                # thumbs don't have that problem, so read it as meant.
+                try:
+                    fields = json.loads(fields)
+                except ValueError:
+                    pass
             if not isinstance(fields, dict):
-                return "fields must be an object of name: value.", "fumbled a form"
+                return ("Nothing was sent: fields must be an object of name: value.", "fumbled a form")
+            n, moved = b.go_to_form(at, args.get("form", 0))
+            action = b.forms[n - 1].action if 1 <= n <= len(b.forms) else "?"
             page = b.submit(at, n, {str(k): str(v) for k, v in fields.items()})
             s.app_view(self, page, at, submitted=action, fields=fields)
             shown = {k: (v if len(str(v)) < 60 else str(v)[:57] + "…") for k, v in fields.items()}
-            return page, f"submitted {action} {shown} → {page.splitlines()[0]}"
+            return moved + page, f"submitted {action} {shown} → {page.splitlines()[0]}"
         if name == "subscribe":
             return self._subscribe(str(args.get("kind", "")).lower(), str(args.get("url", "")).strip())
         if name == "remind_me":
@@ -461,7 +468,7 @@ OPS_ROLE = (
     "Keep an ops log as you go, the way you do at work, with ops_note: when something breaks or misbehaves, "
     "when someone needs help, when you change a setting or run an admin command that changes things, and "
     "when you have an idea to improve the service. Log what happened and what you did, briefly and at the "
-    "time, not in bulk later. After the survey on {end}, and after Kenji's audit, you'll write a year-end "
+    "time, not in bulk later. After the study ends on {end} and the survey is in, and after Kenji's audit, you'll write a year-end "
     "operations report for the group from it.")
 
 
@@ -479,7 +486,7 @@ RESEARCHER_ROLE = (
     "the day, a complaint in the group chat), add it to your field notes with the evidence. Observe more than "
     "you ask: don't turn the group chat into a focus group or quiz people about the app; the occasional "
     "natural question is fine. Your own experience counts as data too, but you know you're biased. After the "
-    "survey on {end} you'll present the findings to Maya and the group.")
+    "study ends on {end} and the survey is in, you'll present the findings to Maya and the group.")
 
 
 SEVERITIES = ("critical", "high", "medium", "low", "info")
@@ -493,7 +500,7 @@ AUDITOR_ROLE = (
     "problem, log it with audit_finding: what, how bad, exactly what you did and saw, and what you'd fix. "
     "Note good things too (severity info). Things people tell you count as leads, not findings, until you've "
     "seen them yourself. The study's copy of the site runs on a local test address without HTTPS; the real "
-    "one is served over HTTPS, so leave transport security out of scope. After the survey on {end} "
+    "one is served over HTTPS, so leave transport security out of scope. After the study ends on {end} and the survey is in, "
     "you'll write the audit report for Maya.")
 
 
