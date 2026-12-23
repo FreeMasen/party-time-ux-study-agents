@@ -20,7 +20,7 @@ import argparse
 import html
 import json
 import shutil
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -55,6 +55,9 @@ def study(run: Path) -> dict | None:
         "commit": (cfg.get("party_commit") or "")[:7],
         "effort": cfg.get("reasoning_effort") or "",
         "from": span[0], "to": span[1],
+        # When it really ran (UTC): the study's own dates are simulated, and
+        # every run so far simulates 2027.
+        "ran": cfg.get("finished") or cfg.get("started") or "",
         "days": cfg.get("days"), "model": cfg.get("model"), "seed": cfg.get("seed"),
         "sus": nums.get("sus_mean"), "nps": nums.get("nps_score"), "people": nums.get("participants"),
         "risk": (audit.get("report") or {}).get("overall"),
@@ -101,6 +104,13 @@ def _when(s: dict) -> str:
     return f"{a} – {b}" if a and b and a != b else a or b
 
 
+def _ran(s: dict) -> str:
+    try:
+        return datetime.fromisoformat(s["ran"].replace("Z", "+00:00")).strftime("%b %-d, %Y")
+    except (AttributeError, ValueError):
+        return ""
+
+
 def _num(x, places=0) -> str:
     try:
         return f"{float(x):.{places}f}" if places else f"{float(x):+.0f}"
@@ -130,7 +140,7 @@ def index(studies: list[dict]) -> str:
         missing = [label for f, _, label, _ in REPORTS if f not in {r[0] for r in s["reports"]}]
         cards.append(f"""<article class="study">
   <header><h2><a href="{e(s['name'])}/{e(s['reports'][0][0])}">{e(s['title'])}</a></h2>
-    <p class="run"><code>{e(s['name'])}</code>{' · ' + e(_when(s)) if _when(s) else ''}{' · ' + ' · '.join(facts) if facts else ''}</p></header>
+    <p class="run"><code>{e(s['name'])}</code>{' · ran ' + e(_ran(s)) if _ran(s) else ''}{' · simulated ' + e(_when(s)) if _when(s) else ''}{' · ' + ' · '.join(facts) if facts else ''}</p></header>
   <div class="scores">{scores}</div>
   <ul class="reports">{links}</ul>
   {f'<p class="missing">Not written for this run: {e(", ".join(missing))}</p>' if missing else ''}
@@ -193,7 +203,8 @@ h1 {{ font-size: clamp(26px, 5vw, 38px); line-height: 1.15; margin: 22px 0 8px; 
 
 def build(runs: Path, out: Path) -> list[dict]:
     studies = [s for s in (study(d) for d in sorted(runs.iterdir()) if d.is_dir()) if s] if runs.is_dir() else []
-    studies.sort(key=lambda s: (s["to"] or "", s["name"]), reverse=True)
+    # Newest run first.
+    studies.sort(key=lambda s: (s["ran"], s["to"] or "", s["name"]), reverse=True)
     disambiguate(studies)
     if out.exists() and any(out.iterdir()):
         # Only ever clear a site this script built (it leaves .nojekyll).

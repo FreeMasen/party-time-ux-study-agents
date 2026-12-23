@@ -26,7 +26,7 @@ import time
 import urllib.request
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -745,6 +745,10 @@ def _month(m: int) -> str:
     return date(YEAR, m, 1).strftime("%B")
 
 
+def _utc_now() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 def party_commit(repo: Path) -> dict:
     """Which party-time commit this run tests (the reports' site names runs by it)."""
     try:
@@ -850,6 +854,9 @@ def main(argv=None):
                   out / "usage.jsonl", reasoning_effort=args.reasoning_effort)
     config = {k: str(v) for k, v in vars(args).items()}
     config.update(party_commit(args.repo))
+    # When it really ran (the study's own dates are all simulated), so the
+    # reports site can put the newest run first.
+    config["started"] = _utc_now()
     (out / "config.json").write_text(json.dumps(config, indent=2))
     settings = {}
     for kv in args.server_setting:
@@ -870,6 +877,8 @@ def main(argv=None):
         (out / "survey.json").write_text(json.dumps(responses, indent=2, ensure_ascii=False))
         usage = llm.usage()
         (out / "stats.json").write_text(json.dumps({**study.stats, **usage}, indent=2))
+        config["finished"] = _utc_now()
+        (out / "config.json").write_text(json.dumps(config, indent=2))
         write_report(out, study, responses, usage, time.time() - started)
         print(f"==> Report: {out / 'report.md'}", file=sys.stderr)
         print(f"==> {P[RESEARCHER].first} is writing the presentation", file=sys.stderr)

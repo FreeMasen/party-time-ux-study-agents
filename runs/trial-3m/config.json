@@ -17,5 +17,6 @@
   "list_models": "False",
   "party_commit": "13d4bc39b5a80121789d387ce1e545a9d3cab2f4",
   "party_subject": "Longer bring-list items, and the host note on the list's RSVP too",
-  "party_commit_source": "inferred from the study server's checkout history (reflog) at the run's start"
+  "party_commit_source": "inferred from the study server's checkout history (reflog) at the run's start",
+  "finished": "2026-12-19T08:48:19Z"
 }

@@ -17,5 +17,6 @@
   "list_models": "False",
   "party_commit": "98033150e63c74893eb48a6ab10bfbe17a9d4617",
   "party_subject": "Sign browsers in with sessions, and let personal links expire",
-  "party_commit_source": "inferred from the study server's checkout history (reflog) at the run's start"
+  "party_commit_source": "inferred from the study server's checkout history (reflog) at the run's start",
+  "finished": "2026-12-18T23:03:54Z"
 }
