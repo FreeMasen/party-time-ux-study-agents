@@ -551,11 +551,13 @@ class Browser:
         if ref.isdigit():
             return int(ref)
         path = urllib.parse.urlsplit(ref).path.rstrip("/")
-        for i, f in enumerate(self.forms, 1):
-            action = urllib.parse.urlsplit(urllib.parse.urljoin(self.url or self.server.base, f.action or "")).path
-            if path and action.rstrip("/") == path:
-                return i
-        return 0
+        matches = [i for i, f in enumerate(self.forms, 1)
+                   if path and urllib.parse.urlsplit(urllib.parse.urljoin(
+                       self.url or self.server.base, f.action or "")).path.rstrip("/") == path]
+        # Two forms at one address (the comment box, and the reply box that
+        # Reply opened under a thread): the reply box is the one just opened.
+        replying = [i for i in matches if any(x.name == "parent" for x in self.forms[i - 1].fields)]
+        return (replying or matches or [0])[0]
 
     def go_to_form(self, when: datetime, ref) -> tuple[int, str]:
         """find_form, but a form named by its address that isn't on this page
