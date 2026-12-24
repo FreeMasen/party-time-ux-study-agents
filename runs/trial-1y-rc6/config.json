@@ -1,0 +1,23 @@
+{
+  "repo": "/home/rfm/party-study/mashton.party",
+  "binary": ".build-fixes/debug/party-time",
+  "out": "runs/trial-1y-rc6",
+  "days": "365",
+  "window_minutes": "60.0",
+  "model": "glm-5.3",
+  "base_url": "https://api.vultrinference.com/v1",
+  "key_file": "/home/rfm/.config/vultr/inference.key",
+  "temperature": "0.9",
+  "reasoning_effort": "",
+  "concurrency": "6",
+  "seed": "1",
+  "app_email": "on",
+  "server_setting": "['PARTY_LINK_DAYS=90', 'PARTY_HOST_REQUESTS=on']",
+  "stub": "False",
+  "list_models": "False",
+  "party_commit": "89260a254b460ebbebbb23f99110f9b6179f6b0d",
+  "party_subject": "Deleted comments: shown to their author, to others only for live replies",
+  "party_dirty": "False",
+  "started": "2026-12-24T01:22:52Z",
+  "finished": "2026-12-24T17:02:29Z"
+}

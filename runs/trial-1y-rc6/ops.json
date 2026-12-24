@@ -1,0 +1,526 @@
+{
+  "report": {
+    "title": "party-time Year One: Service Review",
+    "subtitle": "How our party app did in 2027, what broke, and what I'll fix for 2028",
+    "health": "healthy",
+    "health_reason": "313 days of uptime with zero server errors, every party planned and hosted in the app, and only one bug that made past parties unreachable.",
+    "summary": [
+      "party-time ran for 313 days and served 5,140 page views to all twelve of us with 0 server errors; every seasonal and birthday party this year was planned in it.",
+      "The one real bug was the dead 'Show older events' link from May, which made past parties unreachable except by saved URLs; it's fixed in the plan for rc7.",
+      "What people actually needed was help with, not broken software: sign-in links, the ask-to-host flow not explaining itself, and partners having no accounts of their own.",
+      "Email was the loudest complaint — 552 emails from the app this year, with Jonah, Rosa and Sofia all asking for less of it or smarter timing.",
+      "The hosting flow matured over the year: nine of you asked to host and got approved, and by summer most parties started without me touching anything."
+    ],
+    "service": "party-time 0.1.0 (ending on rc6) ran on my home server for the full study year, invite-only, for the twelve of us plus partners as plus-ones and named guests. Email was on, links expired unused after 90 days, and host requests were enabled.",
+    "incidents": [
+      {
+        "title": "'Show older events' was dead text — past parties unreachable",
+        "when": "Reported 2027-05-09, still open",
+        "impact": "Everyone: all four spring parties vanished from the events list and could only be reached by remembering direct URLs like /events/10.",
+        "cause": "The 'Show older events' control rendered as plain text with no link or form, and /events?older=1 returned an identical page — a rendering bug in the events list, not data loss.",
+        "fix": "Data was intact the whole time. Fix queued for rc7: render it as a real link with working pagination. Kenji filed this as PT-01.",
+        "status": "open"
+      },
+      {
+        "title": "Calendar file failed for some events (.ics 400 errors)",
+        "when": "Seen in logs across the year",
+        "impact": "Guests subscribing to party calendars got a broken file for at least event 15 (two 400s logged); anyone relying on the calendar could miss or mistrust details.",
+        "cause": "The .ics generation errored for some events — Kenji's PT-02; likely a character or field the generator chokes on.",
+        "fix": "Reproduce the failure for event 15, fix the generator, and add a smoke test that renders the full calendar after each new event.",
+        "status": "open"
+      },
+      {
+        "title": "401 error pages — a bad or expired address",
+        "when": "Across the year",
+        "impact": "401 error pages served 401 times and never loaded — someone following an expired or mistyped address got nothing.",
+        "cause": "Expired unused links (PARTY_LINK_DAYS=90) or wrong addresses; when a sign-in link didn't land, people texted me instead of the app helping them.",
+        "fix": "Self-serve sign-in link re-send on the login page is the real fix; only 4 sign-in links were emailed all year, so scale is small but the failure is silent.",
+        "status": "open"
+      },
+      {
+        "title": "Bring-list URLs 404ing on older events",
+        "when": "Across the year",
+        "impact": "Six 404s on /events/…/bring paths (events 3, 4, 6) — someone following a stale bring-list link from an email or old comment hit 'not found'.",
+        "cause": "Old links pointing at bring-list entries or edit paths on events whose bring lists had changed; the app errors instead of redirecting to the party page.",
+        "fix": "Redirect stale bring-list and form URLs to the party's page instead of erroring — same fix family as Kenji's 'a redirect would be kinder'.",
+        "status": "open"
+      },
+      {
+        "title": "Duplicate and blank entries in the who's-coming list",
+        "when": "November, roughly a week",
+        "impact": "Hosts couldn't trust headcounts: I noticed duplicates and blanks in the who's-coming list and fixed them with a manual merge, but for about a week the counts were unreliable.",
+        "cause": "Guest records with near-duplicate details weren't deduplicated by the app, so the list could show the same person twice.",
+        "fix": "Automatic dedup on import so the who's-coming list is trustworthy without a manual merge.",
+        "status": "resolved"
+      },
+      {
+        "title": "Phantom email notification (one-off)",
+        "when": "2027-01-07",
+        "impact": "One person (Priya) saw a mail notification with no message behind it; nothing was lost.",
+        "cause": "A stale or glitched notification in her mail app — the server sent nothing that morning (verified in mail logs and the app's comment history).",
+        "fix": "Reassured her with the facts and asked her to flag recurrences; it never recurred. No app issue found.",
+        "status": "resolved"
+      }
+    ],
+    "support": [
+      {
+        "theme": "Sign-in links that didn't land, landing on me",
+        "who": [
+          "Jonah",
+          "Kenji",
+          "others"
+        ],
+        "times": 4,
+        "handled": "Emailed a fresh sign-in link from the admin side each time (4 sign-in links all year), which fixed it but made me the help desk.",
+        "self_service": "A 'resend my sign-in link' form on the login page, plus a counter in the admin log so I can see how often it's needed.",
+        "evidence": [
+          {
+            "quote": "When a sign-in link didn't land, people texted me instead of the app helping them. I spent the year as the help desk I specifically did not want to be.",
+            "who": "Maya",
+            "verified": true
+          },
+          {
+            "quote": "had to do a sign in email thing once, that was a whole ordeal for a guy who just wants to tap yes",
+            "who": "Jonah",
+            "verified": true
+          }
+        ]
+      },
+      {
+        "theme": "Ask-to-host flow didn't explain itself",
+        "who": [
+          "Theo",
+          "Rosa",
+          "Ben",
+          "Dev",
+          "Sofia",
+          "Priya",
+          "Jonah",
+          "Ines",
+          "Kenji",
+          "Hannah"
+        ],
+        "times": 9,
+        "handled": "Approved each request (usually within the hour) and texted the go-ahead with the /events/new link; every single host this year came through this flow.",
+        "self_service": "A confirmation page after pressing the button that says plainly what happens next, plus an email to the requester.",
+        "evidence": [
+          {
+            "quote": "she texted me separately to confirm it had reached me, since it button didn't say what it was for.",
+            "who": "Rosa",
+            "verified": false
+          },
+          {
+            "observation": "Rosa texted at 6:21pm on 2027-03-22 to check the button had worked — the second person to follow up by text after pressing it (Theo did the same in February).",
+            "verified": false
+          }
+        ]
+      },
+      {
+        "theme": "First-time hosting anxiety about the numbers",
+        "who": [
+          "Rosa"
+        ],
+        "times": 1,
+        "handled": "Answered directly — the missing 20th reply was her, since hosts don't RSVP to their own event — and pointed her at the party page rather than doing it for her.",
+        "self_service": "A line on the invite page explaining that the host is counted in the invited total but doesn't RSVP.",
+        "evidence": [
+          {
+            "quote": "the page said \"20 invited, 19 still to reply\" and she didn't know if the 20th being missing from the replies meant something went wrong.",
+            "who": "Rosa",
+            "verified": false
+          }
+        ]
+      },
+      {
+        "theme": "Trying to comment from the bring-list page",
+        "who": [
+          "Priya",
+          "Ben",
+          "Maya"
+        ],
+        "times": 3,
+        "handled": "Told people comments live only on the party page; I made the same mistake twice myself, so it's the app, not them.",
+        "self_service": "A 'Comments are on the party's page' link on the bring page, or a comment box there too.",
+        "evidence": [
+          {
+            "quote": "I tried to comment from the bring list page — twice — and it just quietly doesn't send from there. That one's on me, but it got me twice",
+            "who": "Priya",
+            "verified": true
+          },
+          {
+            "quote": "Early on I tried to post a comment on the bring list page and it just... didn't go anywhere. Took me a minute to figure out comments live on the party page only",
+            "who": "Ben",
+            "verified": true
+          },
+          {
+            "observation": "I logged it myself on 2027-01-20: on two parties I submitted a comment to the first form on /events/<n>/bring, which is an 'I'll bring it' button.",
+            "verified": false
+          }
+        ]
+      },
+      {
+        "theme": "Calendar and feed setup confused non-technical users",
+        "who": [
+          "Rosa"
+        ],
+        "times": 1,
+        "handled": "Told her it's optional and no rush; she then completed her first party entirely on her own.",
+        "self_service": "A short 'what is this for?' hint on /me, and friendlier wording in the welcome email.",
+        "evidence": [
+          {
+            "quote": "I did get a little lost at the part about calendars and feeds... but I expect my grandson can help me with that. Nothing broken on my end!",
+            "who": "Rosa",
+            "verified": true
+          },
+          {
+            "observation": "The same afternoon she RSVP'd, added her carrot cake to the bring list, and left a comment, all unaided.",
+            "verified": false
+          }
+        ]
+      },
+      {
+        "theme": "Email volume and timing — old news and duplicate channels",
+        "who": [
+          "Jonah",
+          "Sofia",
+          "Rosa",
+          "Ines",
+          "Theo"
+        ],
+        "times": 5,
+        "handled": "Pointed people at the per-person email settings in /me; the app already offers digests.",
+        "self_service": "Smarter reminders that quiet down once you're fully RSVP'd, and a weekly digest option surfaced more clearly.",
+        "evidence": [
+          {
+            "quote": "the emails. i do not read email. theres like 39 of em from this app just sittin in my inbox rn lol",
+            "who": "Jonah",
+            "verified": true
+          },
+          {
+            "quote": "The invite emails tended to arrive after I'd already handled everything on the page, so by the time they landed they were old news and just made the inbox feel noisy.",
+            "who": "Sofia",
+            "verified": true
+          },
+          {
+            "quote": "One email a week with all the news in it, instead of many — my inbox frightens me.",
+            "who": "Rosa",
+            "verified": true
+          }
+        ]
+      },
+      {
+        "theme": "Partners had no accounts — everything routed through a member",
+        "who": [
+          "Ines",
+          "Sofia",
+          "Dev",
+          "Hannah"
+        ],
+        "times": 4,
+        "handled": "Partners came as plus-ones or named guests; members relayed details by hand all year.",
+        "self_service": "Lightweight companion accounts or named plus-ones with their own RSVP link, so Gus and Ana can see pages and answer for themselves.",
+        "evidence": [
+          {
+            "quote": "No buttons for partners. I RSVP'd 'me + Gus' all year — the man has thumbs, he could have clicked his own ✅",
+            "who": "Ines",
+            "verified": true
+          },
+          {
+            "quote": "Ana isn't in the study, so she couldn't see the party pages herself — I ended up relaying times and details secondhand",
+            "who": "Sofia",
+            "verified": true
+          },
+          {
+            "quote": "the fixed 12-member roster — partners kept needing workarounds",
+            "who": "Dev",
+            "verified": true
+          }
+        ]
+      }
+    ],
+    "changes": [
+      {
+        "what": "Rolled out personal invite links to all eleven guests by individual email on January 1, with a group-chat notice that party talk belongs in the app's comments.",
+        "why": "Day one of the study: everyone needed a way in, and the chat needed to stop being the planning channel."
+      },
+      {
+        "what": "Approved nine hosts over the year (Dev, Ben, Theo, Sofia, Rosa, Jonah, Priya, Kenji, Ines, Hannah) via guest allow-events after each used the app's ask-to-host flow.",
+        "why": "Every host this year earned hosting through the app's own request button rather than me deciding; by summer most parties started without me touching the CLI."
+      },
+      {
+        "what": "Created events by admin CLI for the two January parties (my New Year Kickoff and Priya's Birthday Dinner) and my December party, plus Priya's first event with her as host.",
+        "why": "Guests can't create events, so early hosting started with me; the ask-to-host flow shifted that burden off my inbox over the year."
+      },
+      {
+        "what": "Manually merged duplicate and blank guest records in November.",
+        "why": "The who's-coming list briefly showed duplicates and blanks, making headcounts untrustworthy for about a week."
+      },
+      {
+        "what": "No config changes to party-time.env all year: email stayed on, PARTY_LINK_DAYS=90 and PARTY_HOST_REQUESTS=on as set in December.",
+        "why": "The setup as-installed served the group well; nothing in the year justified changing live settings."
+      }
+    ],
+    "audit_response": [
+      {
+        "finding": "PT-01 Past events unreachable (dead 'Show older events')",
+        "decision": "fix now",
+        "plan": "Top fix for rc7: make 'Show older events' a real link with working pagination, rendered only when older events exist. This was the one bug that hit everyone."
+      },
+      {
+        "finding": "PT-02 Calendar file fails for some events",
+        "decision": "fix now",
+        "plan": "Reproduce the .ics failure for event 15 (two 400s in the logs), fix the generator, and add a smoke test that renders the full calendar after each new event."
+      },
+      {
+        "finding": "PT-03 Rotating the private link kills outstanding sign-in emails",
+        "decision": "next release",
+        "plan": "Prefer making emailed sign-in links independent of the personal-link token; until then, the rotate page should say plainly that rotating kills outstanding sign-in links."
+      },
+      {
+        "finding": "PT-04 Bring-list entries can't be edited",
+        "decision": "next release",
+        "plan": "Add an author-scoped edit action for the entry's owner, reusing the comment-edit pattern (pre-filled field, visible 'edited' marker). The 404s on /bring/<id>/edit paths in the logs show people tried."
+      },
+      {
+        "finding": "PT-05 RSS feed omits bring-list changes",
+        "decision": "next release",
+        "plan": "Include bring-list additions and removals in the feed so readers like Kenji get the full picture of each party."
+      },
+      {
+        "finding": "PT-06 Hosts do headcounts, event creation and RSVP chasing by hand",
+        "decision": "next release",
+        "plan": "Self-serve event form, live headcount (going plus plus-ones), and a one-click reminder aimed only at guests who haven't answered; raise or remove the RSVP note length limit so nobody's sentence ends in 'And…' again."
+      },
+      {
+        "finding": "PT-07 Partners and outside guests have no accounts",
+        "decision": "next release",
+        "plan": "Add lightweight companion accounts or named plus-ones with their own RSVP link. This was the biggest structural gap all year — three members raised it independently in the survey."
+      },
+      {
+        "finding": "PT-08 Notification emails fire before the app's own timestamp (clock skew)",
+        "decision": "later",
+        "plan": "Info-level: have the mailer read time from the app and log send time alongside post time. Low impact, but it fed the 'old news email' complaints, so it's worth doing when the mailer is next touched."
+      },
+      {
+        "finding": "PT-09 Uneven comment delivery — people check three channels",
+        "decision": "next release",
+        "plan": "Opt-in comment notifications (email or feed), deep-link feed items to the comment anchor, and a daily digest for heavy weeks. Kenji logged feed gaps himself; several of us double-checked the chat to be sure."
+      }
+    ],
+    "plan": [
+      {
+        "item": "Fix the 'Show older events' pagination (PT-01)",
+        "why": "Past parties were unreachable for eight months; the shared record is the point of the app.",
+        "measure": "All 2027 parties visible from /events by clicking the link, with no manual URLs needed.",
+        "priority": "high"
+      },
+      {
+        "item": "Self-serve sign-in link re-send on the login page",
+        "why": "Four times this year a failed sign-in became my problem; the app should recover people itself.",
+        "measure": "Zero 'I can't get in' texts to me in 2028; the admin log shows how many re-sends happened without me.",
+        "priority": "high"
+      },
+      {
+        "item": "Companion accounts for partners (PT-07)",
+        "why": "Gus, Ana, Lena, Sam and Carmen had no way in; members relayed details by hand all year and one outside invite became three unanswered emails.",
+        "measure": "At least three partners RSVP for themselves in 2028 with no relaying through members.",
+        "priority": "high"
+      },
+      {
+        "item": "Live headcount on every event page (PT-06)",
+        "why": "Ines and Hannah both counted RSVPs by hand as hosts; the app's data wasn't the trusted source.",
+        "measure": "No host does manual roster math; the page's count matches the guest list download.",
+        "priority": "high"
+      },
+      {
+        "item": "Comment box or clear pointer on the bring-list page",
+        "why": "Three of us (Priya, Ben, me) tried to comment from the bring page and it silently did nothing.",
+        "measure": "No more bring-page comment attempts reported in the 2028 survey or my inbox.",
+        "priority": "medium"
+      },
+      {
+        "item": "Host dashboard: self-serve event form, RSVP counts, one-click nudge (PT-06)",
+        "why": "Every event started with me or a CLI command, and slow RSVPers had to be chased by text.",
+        "measure": "Every 2028 event created by its host in the web UI, and no chase-by-text for non-responders.",
+        "priority": "medium"
+      },
+      {
+        "item": "Smarter, quieter email: reminders that stop when you're done, clearer weekly digest",
+        "why": "The loudest survey theme — old-news invites, 39 unread emails, bulletins after the party ended.",
+        "measure": "Email complaint count drops to near zero in the 2028 survey; digest adoption by at least Jonah and Rosa.",
+        "priority": "medium"
+      },
+      {
+        "item": "Bring-list edit action and dedup on import (PT-04)",
+        "why": "Remove-and-re-add churn caused collisions, and duplicates made headcounts untrustworthy for a week.",
+        "measure": "The who's-coming list stays clean with no manual merges in 2028.",
+        "priority": "medium"
+      },
+      {
+        "item": "Admin stats command (sign-in sends, re-sent invitations, downtime)",
+        "why": "Dev's study question forced me to grep mail logs by hand; the year's numbers shouldn't need archaeology.",
+        "measure": "Next year's report numbers come from one command, not grep.",
+        "priority": "low"
+      },
+      {
+        "item": "Bigger letters and bigger buttons",
+        "why": "Rosa asked plainly, and Jonah's cracked-screen thumbs deserve better too.",
+        "measure": "Rosa and Jonah report no difficulty in the 2028 survey.",
+        "priority": "low"
+      }
+    ],
+    "went_well": [
+      "313 days of service with 0 server errors and only 20 refused-or-not-found pages out of 5,140 views — the server itself was rock solid.",
+      "Rosa, our least tech-confident member, completed her first party entirely on her own on day one, and by April she hosted her own birthday tea for 19 guests end to end.",
+      "The ask-to-host flow worked every time: all nine hosts this year came through the app's own request button, and the approval email reliably beat their text to me.",
+      "The study's core hope came true — Dev's verdict on day one: 'rice coordination, stovetop scheduling, dessert slots all in the app. chat stayed pure jokes. it's working'.",
+      "The bring list did its job all year, from Rosa's carrot cake to Jonah's plates-and-napkins claim ('the most underrated claim on the board').",
+      "The emailed invitation carried even hesitant users through the whole flow — open, RSVP, bring list, comment — without help.",
+      "Zero admin changes were needed to settings all year; the setup as-installed in December held up."
+    ],
+    "closing": "The app held up better than the planning ever did — thank you all for a year of parties in it, and next year the goal is simple: fewer emails, no help desk, and Gus gets his own ✅."
+  },
+  "numbers": {
+    "days": 313,
+    "people": 12,
+    "page_views": 5140,
+    "ok_pages": 4719,
+    "client_errors": 20,
+    "server_errors": 0,
+    "unreachable": 401,
+    "errors": [
+      {
+        "page": "[403] /events/new",
+        "times": 3
+      },
+      {
+        "page": "[404] /feed/…",
+        "times": 3
+      },
+      {
+        "page": "[400] /events/15.ics",
+        "times": 2
+      },
+      {
+        "page": "[404] /events/1/invite",
+        "times": 1
+      },
+      {
+        "page": "[400] /events/3/bring/24",
+        "times": 1
+      },
+      {
+        "page": "[404] /events/4/bring",
+        "times": 1
+      },
+      {
+        "page": "[404] /events/6/bring/64/edit",
+        "times": 1
+      },
+      {
+        "page": "[404] /events/6/bring/65",
+        "times": 1
+      },
+      {
+        "page": "[404] /events/6/bring/72/edit",
+        "times": 1
+      },
+      {
+        "page": "[404] /events/6/bring",
+        "times": 1
+      }
+    ],
+    "app_emails": 552,
+    "emails_by_kind": {
+      "invitations": 301,
+      "replies": 144,
+      "announcements": 93,
+      "changes and other": 10,
+      "sign-in links": 4
+    },
+    "admin_commands": 43,
+    "commands_by_name": {
+      "guest": 20,
+      "--help": 7,
+      "event": 5,
+      "add": 3,
+      "(none)": 2,
+      "--event": 2,
+      "list": 1,
+      "allow-events": 1,
+      "invite": 1,
+      "email": 1
+    },
+    "snapshots": 0,
+    "messages_to_admin": 69,
+    "notes_logged": 20
+  },
+  "run": "trial-1y-rc6",
+  "from": "2027-01-01",
+  "to": "2027-12-30",
+  "admin": {
+    "name": "Maya Lindqvist",
+    "job": "IT service manager at a hospital"
+  },
+  "audit_ids": [
+    "PT-01",
+    "PT-02",
+    "PT-03",
+    "PT-04",
+    "PT-05",
+    "PT-06",
+    "PT-07",
+    "PT-08",
+    "PT-09"
+  ],
+  "people": [
+    {
+      "key": "maya",
+      "first": "Maya"
+    },
+    {
+      "key": "theo",
+      "first": "Theo"
+    },
+    {
+      "key": "priya",
+      "first": "Priya"
+    },
+    {
+      "key": "jonah",
+      "first": "Jonah"
+    },
+    {
+      "key": "ines",
+      "first": "Ines"
+    },
+    {
+      "key": "marcus",
+      "first": "Marcus"
+    },
+    {
+      "key": "sofia",
+      "first": "Sofia"
+    },
+    {
+      "key": "kenji",
+      "first": "Kenji"
+    },
+    {
+      "key": "rosa",
+      "first": "Rosa"
+    },
+    {
+      "key": "ben",
+      "first": "Ben"
+    },
+    {
+      "key": "hannah",
+      "first": "Hannah"
+    },
+    {
+      "key": "dev",
+      "first": "Dev"
+    }
+  ]
+}

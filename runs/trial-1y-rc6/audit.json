@@ -1,0 +1,373 @@
+{
+  "report": {
+    "title": "party-time External Security Audit, January–December 2027",
+    "subtitle": "Guest-side review by Kenji Mori: one account, no source code, honest results",
+    "overall": "low",
+    "overall_reason": "No exploitable security or privacy holes were found; the confirmed issues are usability and reliability gaps that strand data or make people work around the app.",
+    "summary": [
+      "No confirmed way for one guest to read, change, or post as another; author scoping held on every comment, reply, and bring-list test all year.",
+      "The strongest options are already built and work: passkeys, link rotation, expiring door codes, and sign-in-required event pages all behaved as designed.",
+      "The real risks this year were gaps that pushed planning back into the group chat: dead past-events navigation, a truncated calendar file, and feeds that miss bring-list changes.",
+      "Hosts did too much by hand — headcounts, event creation, chasing RSVPs — which erodes trust in the app even when the data underneath is correct.",
+      "Twenty error pages against 5,140 views is a clean year, and every one I could reproduce was the app refusing something safely, not failing open."
+    ],
+    "scope": "Tested from the outside as one guest on my own account: sign-in flows (passkey, links, rotation, recovery), event pages, comments, bring lists, email and feed channels, and wrong-form and stale-URL probes. No source code, no load or flooding, no other accounts touched.",
+    "findings": [
+      {
+        "title": "Past events become unreachable once they leave the main list, so the shared record effectively disappears for anyone without saved URLs",
+        "severity": "medium",
+        "status": "confirmed",
+        "area": "links",
+        "description": "The \"Show older events\" control on /events renders as plain text with no link or form attached, and guessing parameters (?older=1, ?show=older) returns a byte-identical page. My Past events section was empty on May 9 despite my attending several events, while /events/10 loaded directly.",
+        "impact": "Guests who don't keep the feed or calendar lose access to the year's history — and the history is the app's whole pitch for moving planning out of the group chat.",
+        "evidence": [
+          {
+            "observation": "Sun May 9, 2027, ~8:32pm, signed in with passkey: GET /events showed an empty Past events section and 'Show older events' as bare text; ?older=1 and ?show=older returned identical pages; GET /events/10 loaded the full Derby Day page.",
+            "verified": false
+          }
+        ],
+        "recommendation": "Make \"Show older events\" a real link (e.g. ?page=2) that works without JavaScript, and render it only when older events exist.",
+        "effort": "small",
+        "id": "PT-01"
+      },
+      {
+        "title": "Calendar file fails for some events, so guests relying on calendars can miss or mistrust party details",
+        "severity": "low",
+        "status": "confirmed",
+        "area": "reliability",
+        "description": "My calendar file truncated mid-July, so I could never verify the August 3 entry, and the logs show [400] /events/15.ics twice from my account. Hannah also reported her Google Calendar learned about parties late.",
+        "impact": "The one channel people check daily is the least dependable, which pushes people back to texting.",
+        "evidence": [
+          {
+            "observation": "2027-07-29: opened http://127.0.0.1:52479/calendar/60b75a47....ics; the page truncated mid-July and the August 3 entry could not be viewed. Logs show [400] /events/15.ics Kenji ×2.",
+            "verified": false
+          },
+          {
+            "quote": "The calendar feed lagged — my Google Calendar found out about parties after I did, and I check that thing daily.",
+            "who": "Hannah",
+            "verified": true
+          }
+        ],
+        "recommendation": "Reproduce the .ics failure for event 15, fix the underlying generation error, and add a smoke test that renders the full calendar after each new event.",
+        "effort": "small",
+        "id": "PT-02"
+      },
+      {
+        "title": "Rotating the private link invalidates sign-in emails already sent but not yet used, which can lock out the person recovering a lost phone",
+        "severity": "low",
+        "status": "confirmed",
+        "area": "sign-in",
+        "description": "On June 5, two sign-in emails sent that morning (08:32 and 09:15) both returned \"That link doesn't work\" after I rotated my private link at ~9:00, though neither had been used and both were within 3 days. Rotation is advertised as lost-phone recovery, but it burned the email fallback at the exact moment it was needed.",
+        "impact": "Whoever needs recovery most — someone on a new device with no passkey yet — may find every path in their inbox already dead.",
+        "evidence": [
+          {
+            "observation": "June 5, 2027: after /me/rotate and adding a new passkey, both same-day sign-in links (a1b72... and 146e17...) returned 'That link doesn't work. Sign-in links work once, for 3 days.' The new passkey signed in normally.",
+            "verified": false
+          }
+        ],
+        "recommendation": "Either make emailed sign-in links independent of the personal-link token (preferred), or state in the email and on /me that rotating kills outstanding sign-in links.",
+        "effort": "small",
+        "id": "PT-03"
+      },
+      {
+        "title": "Bring-list entries can't be edited, forcing remove-and-re-add churn that caused real collisions",
+        "severity": "low",
+        "status": "confirmed",
+        "area": "links",
+        "description": "Entries offer only Remove and \"I can't anymore\"; changing text means removing and re-adding, during which the slot briefly vanishes. This plausibly contributed to duplicate contestant numbers on Ben's Chili Cook-Off. Per-item /edit URLs 404 consistently, confirming no direct-edit path exists.",
+        "impact": "Hosts and guests see lists flicker and duplicate during coordination, which makes an accurate list look unreliable.",
+        "evidence": [
+          {
+            "quote": "there's no edit button on bring entries, so updating your text means remove + re-add",
+            "who": "Dev",
+            "verified": false
+          },
+          {
+            "observation": "Jan 21, ~9:49am: my entry on /events/4/bring (id 40) showed only a Remove button; Feb 26: /events/6/bring/64/edit and /72/edit returned 404.",
+            "verified": false
+          }
+        ],
+        "recommendation": "Add an author-scoped edit action for the entry's owner, reusing the comment-edit pattern (pre-filled field, visible \"edited\" marker).",
+        "effort": "small",
+        "id": "PT-04"
+      },
+      {
+        "title": "RSS feed omits bring-list changes, so feed readers get a quietly incomplete picture of each party",
+        "severity": "low",
+        "status": "confirmed",
+        "area": "feeds",
+        "description": "The event page's \"since you last looked\" counter reported bring-list additions on Dec 2 and Nov 21, but the feed carried only comments in both cases. The page counter is accurate; the feed just never carries bring-list events.",
+        "impact": "People who live in their feed reader (the audience the feed exists for) miss food claims until they happen to open the page.",
+        "evidence": [
+          {
+            "observation": "Dec 2, 10:53pm: feed carried only Theo's comment while /events/22 counter read '1 thing added to the bring list; 1 new comment.' Same pattern Nov 21 on /events/23 (Jonah's beer cooler).",
+            "verified": false
+          }
+        ],
+        "recommendation": "Include bring-list additions and removals in the feed, either as their own items or folded into the event's entry.",
+        "effort": "small",
+        "id": "PT-05"
+      },
+      {
+        "title": "Hosts must do headcounts, event creation, and RSVP chasing by hand, so the app's data never becomes the trusted source",
+        "severity": "low",
+        "status": "confirmed",
+        "area": "other",
+        "description": "Event creation is admin-CLI only, meaning every event started with Maya running a command; there is no host-facing headcount view and no way to nudge slow RSVPers, so hosts did arithmetic and chased people by text. The RSVP note box also truncates mid-sentence.",
+        "impact": "The people with the most at stake trust the app least, and the year's planning partially leaked back to texting.",
+        "evidence": [
+          {
+            "quote": "Creating an event is admin-CLI only.",
+            "who": "Maya",
+            "verified": true
+          },
+          {
+            "quote": "No running headcount. I hosted 20 people and did the yes/no/plus-one math myself in little roster notes like a tiny accountant omg",
+            "who": "Hannah",
+            "verified": true
+          },
+          {
+            "quote": "Slow RSVPers had to be chased by text — Jonah, Marcus, Rosa — because the app gave me no way to nudge them.",
+            "who": "Hannah",
+            "verified": true
+          }
+        ],
+        "recommendation": "Give hosts a self-serve event form, a live headcount (going + plus-ones), and a one-click reminder aimed only at guests who haven't answered; raise or remove the RSVP note length limit.",
+        "effort": "medium",
+        "id": "PT-06"
+      },
+      {
+        "title": "Partners and outside guests have no accounts, so every event generates workarounds and unanswered emails",
+        "severity": "low",
+        "status": "confirmed",
+        "area": "other",
+        "description": "The fixed 12-member roster meant partners were RSVP'd for by proxy all year and couldn't see pages themselves. Ines couldn't properly put Carmen on a page; her invite became three unanswered emails.",
+        "impact": "Roughly a third of the people at each party are second-class participants, and hosts absorb the coordination cost.",
+        "evidence": [
+          {
+            "quote": "I RSVP'd 'me + Gus' all year — the man has thumbs, he could have clicked his own ✅",
+            "who": "Ines",
+            "verified": true
+          },
+          {
+            "quote": "The fixed 12-member roster — partners kept needing workarounds, and by the end they had formal roles in party threads (Sam, Lena, Olu were literally appointed to a snack-duel bench) while having no accounts of their own",
+            "who": "Dev",
+            "verified": true
+          }
+        ],
+        "recommendation": "Add lightweight companion or guest accounts attached to a member (or named plus-ones with their own RSVP link) so partners can see pages and answer for themselves.",
+        "effort": "medium",
+        "id": "PT-07"
+      },
+      {
+        "title": "Notification emails fire before the app's own timestamp for the same post, suggesting clock skew between mailer and app",
+        "severity": "info",
+        "status": "suspected",
+        "area": "email",
+        "description": "On June 24 an announcement email went out at 8:58 AM for a post the page and feed stamp 9:09 AM; on June 14 a reply email went out at 8:48 PM for a comment stamped 9:00 PM. Content matched verbatim across email, page, and feed, so this looks like clock skew, not data drift.",
+        "impact": "Minor today, but timestamps that disagree across channels undermine trust in the record and would confuse any future abuse investigation.",
+        "evidence": [
+          {
+            "observation": "Four reads of the June 24 announcement: page and Atom feed both say 9:09 AM; the email was sent 8:58 AM. Same pattern June 14 (email 8:48 PM, page 9:00 PM). Reproduced from my own inbox, the event page, and the feed.",
+            "verified": false
+          }
+        ],
+        "recommendation": "Have the mailer read time from the app (or a shared clock) rather than its own, and log send time alongside post time.",
+        "effort": "small",
+        "id": "PT-08"
+      },
+      {
+        "title": "Comment and notification delivery is uneven, so people check three channels and the group chat to be sure",
+        "severity": "info",
+        "status": "confirmed",
+        "area": "feeds",
+        "description": "Feed items occasionally arrived hours late, feed items land on the party page rather than the comment itself, big weeks flood the feed, and there are no pings when a thread goes active — so guests like Ben and Marcus fell back on texting and habit.",
+        "impact": "Nobody fully trusts any single channel, which is why conversations split between the app and the group chat all year.",
+        "evidence": [
+          {
+            "quote": "Occasionally I'd double-check email AND the app AND the group chat because old habits die hard",
+            "who": "Ben",
+            "verified": true
+          },
+          {
+            "quote": "Wish the app would've nudged me when a comment thread got active — I found out about half the jokes a week late because I only catch up Monday nights",
+            "who": "Ben",
+            "verified": true
+          },
+          {
+            "quote": "half the time i still only opened it bc theo texted me anyway, old habits",
+            "who": "Jonah",
+            "verified": true
+          }
+        ],
+        "recommendation": "Add opt-in comment notifications (email or feed), deep-link feed items to the comment anchor, and consider a daily digest during heavy weeks.",
+        "effort": "medium",
+        "id": "PT-09"
+      }
+    ],
+    "positives": [
+      "Passkeys are supported and prominent, and they survived every real-world test: first-try sign-in, Face ID, device loss, and a browser that wipes cookies on close.",
+      "The full recovery flow works end to end: rotation signs out other devices, revokes passkeys, kills the old link, is rate-limited, and the email fallback delivered a single-use 3-day link promptly.",
+      "Event pages leak nothing to signed-out visitors — no titles, hosts, dates, locations, or comments — and the sign-in page doesn't reveal which accounts exist.",
+      "Door codes auto-hide from the page at the party's end time and were confirmed absent from invite emails and the feed, limiting how long a real-world code sits in screenshots and history.",
+      "Comment and bring-list permissions are author-scoped at every level tested: edits show a visible \"(edited)\" marker, deletes are reversible without orphaning replies, and no cross-user controls ever rendered.",
+      "Replies correctly omit the announcement and private checkboxes, so a reply can't mass-email the guest list or silently go private mid-thread.",
+      "Wrong-form submissions are refused safely and instructively — nothing posts, the missing field is named, and the correct form's address is given; I hit this pattern three times and it never lost input.",
+      "The day-of announcement path held up under its most safety-critical test: Dev's morning rain call reached everyone via feed and page before anyone left home, with counters matching exactly.",
+      "A personal link does not silently take over an existing passkey session — the stronger factor wins, which is the correct precedence.",
+      "Twenty error pages across 5,140 views is a clean year, and every one I reproduced was the app refusing something safely rather than failing open."
+    ],
+    "limitations": [
+      "I tested from the outside, as one guest, on my own account only — server-side authorization logic, the admin CLI, and host-side features were not directly testable.",
+      "I had no source code; findings are based on observed behavior, and the clock-skew item in particular could have a benign cause I can't see from the guest side.",
+      "The calendar channel is only partially verified: my .ics file truncated mid-July, so the claim that door codes never appear in calendar entries remains unverified for the August event.",
+      "One user's year of anecdotes is a small sample; survey comments are leads I could not independently reproduce, not confirmed findings.",
+      "I did not load-test, scan aggressively, or probe other people's accounts, so capacity and some classes of server-side bugs are out of scope by design."
+    ],
+    "closing": "The security foundation is genuinely good — nothing here needs an emergency fix — and the highest-value next work is making the app so convenient that nobody falls back to the group chat."
+  },
+  "numbers": {
+    "findings_logged": 23,
+    "page_views": 5140,
+    "error_pages": 20,
+    "errors": [
+      {
+        "page": "[404] /feed/…",
+        "who": "theo",
+        "times": 3
+      },
+      {
+        "page": "[400] /events/15.ics",
+        "who": "kenji",
+        "times": 2
+      },
+      {
+        "page": "[404] /events/1/invite",
+        "who": "maya",
+        "times": 1
+      },
+      {
+        "page": "[400] /events/3/bring/24",
+        "who": "theo",
+        "times": 1
+      },
+      {
+        "page": "[404] /events/4/bring",
+        "who": "kenji",
+        "times": 1
+      },
+      {
+        "page": "[403] /events/new",
+        "who": "theo",
+        "times": 1
+      },
+      {
+        "page": "[404] /events/6/bring/64/edit",
+        "who": "kenji",
+        "times": 1
+      },
+      {
+        "page": "[404] /events/6/bring/65",
+        "who": "kenji",
+        "times": 1
+      },
+      {
+        "page": "[404] /events/6/bring/72/edit",
+        "who": "kenji",
+        "times": 1
+      },
+      {
+        "page": "[404] /events/6/bring",
+        "who": "kenji",
+        "times": 1
+      },
+      {
+        "page": "[404] /events/5/bring/52",
+        "who": "kenji",
+        "times": 1
+      },
+      {
+        "page": "[404] /events/5/bring/53",
+        "who": "kenji",
+        "times": 1
+      },
+      {
+        "page": "[403] /events/new",
+        "who": "jonah",
+        "times": 1
+      },
+      {
+        "page": "[422] /events/10/invite",
+        "who": "priya",
+        "times": 1
+      },
+      {
+        "page": "[403] /events/new",
+        "who": "kenji",
+        "times": 1
+      }
+    ],
+    "sign_in_emails": 4,
+    "expired_link_pages": 0,
+    "sign_in_first_pages": 0,
+    "whose_link_pages": 0,
+    "app_emails": 552
+  },
+  "run": "trial-1y-rc6",
+  "from": "2027-01-01",
+  "to": "2027-12-30",
+  "auditor": {
+    "name": "Kenji Mori",
+    "job": "application security engineer"
+  },
+  "people": [
+    {
+      "key": "maya",
+      "first": "Maya"
+    },
+    {
+      "key": "theo",
+      "first": "Theo"
+    },
+    {
+      "key": "priya",
+      "first": "Priya"
+    },
+    {
+      "key": "jonah",
+      "first": "Jonah"
+    },
+    {
+      "key": "ines",
+      "first": "Ines"
+    },
+    {
+      "key": "marcus",
+      "first": "Marcus"
+    },
+    {
+      "key": "sofia",
+      "first": "Sofia"
+    },
+    {
+      "key": "kenji",
+      "first": "Kenji"
+    },
+    {
+      "key": "rosa",
+      "first": "Rosa"
+    },
+    {
+      "key": "ben",
+      "first": "Ben"
+    },
+    {
+      "key": "hannah",
+      "first": "Hannah"
+    },
+    {
+      "key": "dev",
+      "first": "Dev"
+    }
+  ]
+}
