@@ -1,0 +1,797 @@
+{
+  "deck": {
+    "title": "party-time: Six Months, Ten Parties, What Worked and What to Fix",
+    "subtitle": "The UX study results, from inside the group",
+    "summary": [
+      "The core hope worked: party planning moved into the app, and the group chat stayed quiet from January 8 onward while all twelve of us kept using party-time for invites, RSVPs, bring lists, and comments.",
+      "The bring list ended duplicate dishes, plus-one slots made headcounts mostly reliable, and everyone from Rosa (61) to the tech-native members hosted or attended without the app getting in the way — SUS 85.2, well above average.",
+      "The biggest recurring hurt is invisible headcounts: the total exists but sits one click deep, so hosts hand-count, publish numbers in comments, and sometimes get them wrong — with Ines sizing real food off those numbers.",
+      "Deadlines are decorative — nothing enforces them or flags them passing — and reminder emails nag people about deadlines that already lapsed.",
+      "Hosts have no nudge button, no way to fix a wrong count, and every host request funnels to Maya, who is the single point of failure for the whole system."
+    ],
+    "findings": [
+      {
+        "title": "The headcount is buried, so everyone counts heads by hand — and sometimes publishes a wrong number people cook from",
+        "severity": "high",
+        "detail": "The live total ('X going + Y guests') exists but only on the RSVP subpage, one click off the main event page. Hosts and guests hand-count and publish numbers in comments across at least six events; those hand counts go stale within hours and at least once were wrong, while a guest sized a batch of food off the number. The main page's 'and N more' hedge also conflates plus-ones with private answers, which misled a guest into publishing a wrong count.",
+        "who": [
+          "Dev",
+          "Ines",
+          "Ben",
+          "Priya",
+          "Jonah",
+          "Sofia",
+          "Rosa",
+          "Theo",
+          "Maya"
+        ],
+        "evidence": [
+          {
+            "quote": "Post a final headcount closer to the date so I can size the eggs? You know me and my counts 🏇",
+            "who": "Ines",
+            "verified": false
+          },
+          {
+            "quote": "Final headcount for Ines — 18 coming: the twelve of us plus Lena, Raj, Gus, Mei, Ana, and Sam, with Olu co-hosting at home. Sorry it's a couple days late, the deadline slipped right past me!",
+            "who": "Priya",
+            "verified": false
+          },
+          {
+            "quote": "Page shows 13 going + 6 plus-ones. Is that the final?",
+            "who": "Ines",
+            "verified": false
+          }
+        ]
+      },
+      {
+        "title": "RSVP deadlines are decoration: nothing enforces them, nothing happens when they pass, and hosts miss their own deadlines",
+        "severity": "high",
+        "detail": "Pages still say 'You can still answer' days or weeks after the requested-by date, no count or last-call goes out at deadline close, and hosts end up writing begging paragraphs in their invites to compensate. One host missed her own deadline and posted the final count two days late, with a guest sizing food off the late number.",
+        "who": [
+          "Dev",
+          "Theo",
+          "Priya",
+          "Sofia",
+          "Kenji",
+          "Ines"
+        ],
+        "evidence": [
+          {
+            "quote": "RSVP by Thu Jul 1 noon — I shop for an exact headcount, so please actually answer.",
+            "who": "Ines",
+            "verified": false
+          },
+          {
+            "quote": "MARCUS'S APPEAL ACCEPTED — CERTIFIED HEADCOUNT AMENDED TO 18!!",
+            "who": "Theo",
+            "verified": false
+          },
+          {
+            "quote": "The host asked for answers by Saturday, April 17, 2027 at 9:00 PM. You can still answer.",
+            "who": "Dev",
+            "verified": false
+          }
+        ]
+      },
+      {
+        "title": "Invite emails are the only passive channel, and they don't reliably arrive — a guest missed a party entirely and a plus-one's invite died in spam",
+        "severity": "medium",
+        "detail": "People who don't live in email (Rosa, Jonah, and one researcher on a holiday) found invites late or never. There's no resend control and no bounce/open feedback, so a host spent two weeks chasing a lost invite with no way to tell what happened.",
+        "who": [
+          "Dev",
+          "Rosa",
+          "Jonah",
+          "Ines",
+          "Kenji"
+        ],
+        "evidence": [
+          {
+            "quote": "invites come by email n i let email sit for days, found the bonfire one like 6 days late lol (me problem prob)",
+            "who": "Jonah",
+            "verified": true
+          },
+          {
+            "quote": "Invitations come by email, and I only open email when my grandson reminds me — I was the very last to answer Ines's Fourth of July, and my apology note still stings a little.",
+            "who": "Rosa",
+            "verified": true
+          },
+          {
+            "quote": "No resend for lost invite emails, and re-inviting silently dedupes with a 'Already invited' and no message sent. Carmen's invite died in spam and the app gave me no recovery path — I had to email her directly.",
+            "who": "Kenji",
+            "verified": true
+          }
+        ]
+      },
+      {
+        "title": "The bring-list page looks like it takes comments and doesn't — four people fell for it, repeatedly",
+        "severity": "medium",
+        "detail": "The bring-list page has no comment box and bounces people with a technical error message when they try. It happened to four different members across months, one of them three times; the app's own analytics show 26 views of that error. It's a consistent, small, fixable trap.",
+        "who": [
+          "Sofia",
+          "Theo",
+          "Maya",
+          "Hannah",
+          "Ines"
+        ],
+        "evidence": [
+          {
+            "quote": "I tried to comment on the bring-list page TWICE, months apart, and got bounced both times with a message saying comments live on the party page. I know that now!! Put a comment box there, or a giant arrow!!",
+            "who": "Theo",
+            "verified": true
+          },
+          {
+            "quote": "I typed a friendly note onto it three separate times — Rosa's tea, Priya's Derby, Ben's bash — and had to retype it on the party page each time.",
+            "who": "Sofia",
+            "verified": true
+          }
+        ]
+      },
+      {
+        "title": "Maya is the single point of failure: hosting approval lives in her CLI, the ask-to-host flow is undiscoverable, and every odd bug funnels to her",
+        "severity": "medium",
+        "detail": "Guests find no 'plan a party' option on the events page; the request form is buried in settings with no timeline, so people text Maya to unblock themselves. Approval requires her admin command line. Two would-be hosts hit a 'you can't plan parties here yet' wall on their rotation month.",
+        "who": [
+          "Dev",
+          "Sofia",
+          "Ines",
+          "Rosa",
+          "Maya"
+        ],
+        "evidence": [
+          {
+            "quote": "To host my April party I had to submit an 'ask to host' request and then text Maya to go grant it — a two-app dance just to open the planning form.",
+            "who": "Sofia",
+            "verified": true
+          },
+          {
+            "quote": "I couldn't plan my own party until Maya approved me — a whole 'you can't plan parties here yet' wall on June 20",
+            "who": "Ines",
+            "verified": true
+          },
+          {
+            "quote": "I'm still the only one with the admin command line, so every host request and odd bug funnels to me. I built the thing and I'm still the help desk for it.",
+            "who": "Maya",
+            "verified": true
+          }
+        ]
+      },
+      {
+        "title": "Hosts have no way to nudge non-responders or correct a headcount, so out-of-band chasing leaves the app's data permanently wrong",
+        "severity": "medium",
+        "detail": "When a guest answers by text instead of the app, the host can't mark them in, and the app's record stays wrong forever — one party's page still says 18 when 19 came, with the correction living only in a comment. Hosts also can't nudge the not-yet-answered from inside the app.",
+        "who": [
+          "Dev",
+          "Marcus",
+          "Ben"
+        ],
+        "evidence": [
+          {
+            "quote": "in. saturday. bringing spicy chips from work",
+            "who": "Marcus",
+            "verified": true
+          },
+          {
+            "quote": "I had to manually count for my headcount promise to Ines",
+            "who": "Ben",
+            "verified": true
+          }
+        ]
+      }
+    ],
+    "worked": [
+      "Planning moved fully into the app: the group chat had essentially zero party traffic from January 8 onward while all twelve of us RSVP'd, claimed dishes, and hyped in the comments — the study's core hope, confirmed across eight full party lifecycles.",
+      "The bring list ended duplicate dishes — nobody double-brought chips, salsa, or anything else all year.",
+      "Plus-one slots with names made partners (Sam, Lena, Olu, Raj, Ana, Mei, Gus) reliably visible to hosts with no extra texts.",
+      "No passwords: passkeys and the email sign-in button worked for everyone, including the least tech-comfortable member, and self-service recovery rescued a dropped phone and a lock-out without Maya's help.",
+      "Reschedules carried everything over automatically, and after one exposure the whole group learned it — by the second reschedule nobody re-confirmed, they just sent get-well wishes.",
+      "The notification design is genuinely good: comment-reply emails collapse until you look, and the 'Since you last looked' banner surfaces what changed.",
+      "The private note to the host on the RSVP let guests handle dietary needs quietly, and it worked every time.",
+      "Day-of reports, trash talk, and reassurance loops (like Rosa asking which game is kindest to a beginner) all lived in the comments — the pages became the party before the party."
+    ],
+    "recommendations": [
+      {
+        "title": "Show the live total ('X going + Y guests') on the main event page, next to the Going list",
+        "why": "It's already computed on the RSVP subpage; surfacing it where people look removes the hand-counting that misled cooks at six-plus events.",
+        "effort": "small"
+      },
+      {
+        "title": "Give deadlines teeth: auto-close RSVPs at the deadline (with a one-tap extend for hosts) and push a final count + last-call at close",
+        "why": "Hosts like Priya and Kenji set deadlines for shopping that currently pass silently, and guests like Ines end up begging for numbers by hand.",
+        "effort": "medium"
+      },
+      {
+        "title": "Fix reminder email copy: drop the 'please answer by [stale date]' line once the deadline passes or the guest has answered",
+        "why": "Four events, three hosts, same nagging template telling people who already answered to answer.",
+        "effort": "small"
+      },
+      {
+        "title": "Add a host-side 'nudge non-responders' button and let hosts mark a guest as going (or correct a headcount) after the fact",
+        "why": "Out-of-band chasing works when the guest uses the channel, but when it fails the app's record stays wrong forever (18 vs 19).",
+        "effort": "medium"
+      },
+      {
+        "title": "Put a comment box (or an obvious 'comments live here' signpost) on the bring-list page, and rewrite the error message in plain language",
+        "why": "Four people, repeatedly, tried to comment there and got a technical form error — 26 error views in the analytics.",
+        "effort": "small"
+      },
+      {
+        "title": "Move host approval into the app as a button, auto-grant hosting on rotation months, and add an obvious 'plan a party' affordance",
+        "why": "The current flow is undiscoverable, pushes people to text Maya, and makes her the single point of failure she explicitly doesn't want to be.",
+        "effort": "medium"
+      }
+    ],
+    "caveats": [
+      "This is twelve friends and one home server, not a sample — findings here may not generalize beyond groups like ours.",
+      "I was both the researcher and a participant, hosting and RSVP-ing alongside everyone, so I'm biased toward wanting this to work; I've flagged my own experiences as mine throughout.",
+      "Several findings rest partly on my own field notes (one source); where I could, I checked them against survey answers, the app's analytics, or other people's comments, but some remain single-source anecdotes.",
+      "Maya built the app, so her enthusiasm is the designer confirming intent, not independent user evidence.",
+      "The survey and SUS scores came after six months of us all getting comfortable with the app, so they measure a learned group, not first-time users.",
+      "I logged the headcount wrong myself for months (I thought the total didn't exist at all — it was buried on the RSVP subpage), which is exactly the discoverability problem, but also means my early notes on it were partly incorrect."
+    ],
+    "closing": "The app did the hard thing — it moved our parties out of the chat and everyone, including Rosa, came along — so now let's do the easy thing: put the headcount where people can see it, give the deadlines teeth, and take Maya off the help desk."
+  },
+  "numbers": {
+    "participants": 12,
+    "responses": 12,
+    "sus": {
+      "maya": 87.5,
+      "theo": 87.5,
+      "priya": 92.5,
+      "jonah": 87.5,
+      "ines": 82.5,
+      "marcus": 72.5,
+      "sofia": 77.5,
+      "kenji": 80.0,
+      "rosa": 77.5,
+      "ben": 95.0,
+      "hannah": 95.0,
+      "dev": 87.5
+    },
+    "sus_mean": 85.2,
+    "nps": {
+      "maya": 9,
+      "theo": 9,
+      "priya": 9,
+      "jonah": 8,
+      "ines": 8,
+      "marcus": 6,
+      "sofia": 8,
+      "kenji": 8,
+      "rosa": 9,
+      "ben": 9,
+      "hannah": 9,
+      "dev": 8
+    },
+    "nps_score": 42,
+    "promoters": 6,
+    "detractors": 1,
+    "tasks": {
+      "maya": {
+        "notice": 5,
+        "rsvp": 5,
+        "who": 5,
+        "comments": 5,
+        "trust": 4,
+        "access": 4,
+        "host": null,
+        "changes": 4
+      },
+      "theo": {
+        "notice": 5,
+        "rsvp": 5,
+        "who": 5,
+        "comments": 5,
+        "trust": 4,
+        "access": 5,
+        "host": 4,
+        "changes": 4
+      },
+      "priya": {
+        "notice": 5,
+        "rsvp": 5,
+        "who": 5,
+        "comments": 4,
+        "trust": 4,
+        "access": 5,
+        "host": 5,
+        "changes": null
+      },
+      "jonah": {
+        "notice": 4,
+        "rsvp": 5,
+        "who": 4,
+        "comments": 5,
+        "trust": 4,
+        "access": 4,
+        "host": 4,
+        "changes": 4
+      },
+      "ines": {
+        "notice": 5,
+        "rsvp": 5,
+        "who": 4,
+        "comments": 5,
+        "trust": 4,
+        "access": 3,
+        "host": 4,
+        "changes": 4
+      },
+      "marcus": {
+        "notice": 4,
+        "rsvp": 5,
+        "who": 4,
+        "comments": 3,
+        "trust": 3,
+        "access": 4,
+        "host": null,
+        "changes": 3
+      },
+      "sofia": {
+        "notice": 5,
+        "rsvp": 5,
+        "who": 5,
+        "comments": 5,
+        "trust": 4,
+        "access": 5,
+        "host": 4,
+        "changes": 4
+      },
+      "kenji": {
+        "notice": 4,
+        "rsvp": 4,
+        "who": 3,
+        "comments": 4,
+        "trust": 4,
+        "access": 5,
+        "host": 4,
+        "changes": 4
+      },
+      "rosa": {
+        "notice": 3,
+        "rsvp": 5,
+        "who": 4,
+        "comments": 4,
+        "trust": 4,
+        "access": 4,
+        "host": 4,
+        "changes": 3
+      },
+      "ben": {
+        "notice": 5,
+        "rsvp": 5,
+        "who": 5,
+        "comments": 5,
+        "trust": 4,
+        "access": 5,
+        "host": 4,
+        "changes": null
+      },
+      "hannah": {
+        "notice": 5,
+        "rsvp": 5,
+        "who": 5,
+        "comments": 5,
+        "trust": 4,
+        "access": 4,
+        "host": null,
+        "changes": 4
+      },
+      "dev": {
+        "notice": 5,
+        "rsvp": 5,
+        "who": 2,
+        "comments": 5,
+        "trust": 4,
+        "access": 5,
+        "host": 4,
+        "changes": 4
+      }
+    },
+    "task_means": {
+      "notice": 4.58,
+      "rsvp": 4.92,
+      "who": 4.25,
+      "comments": 4.58,
+      "trust": 3.92,
+      "access": 4.42,
+      "host": 4.11,
+      "changes": 3.8
+    },
+    "parties": [
+      {
+        "date": "2027-01-01",
+        "event": "New Year's Day Open House",
+        "came": 3,
+        "attended": [
+          "kenji",
+          "maya",
+          "sofia"
+        ]
+      },
+      {
+        "date": "2027-01-17",
+        "event": "New Year Recovery Brunch",
+        "came": 12,
+        "attended": [
+          "ben",
+          "dev",
+          "hannah",
+          "ines",
+          "jonah",
+          "kenji",
+          "marcus",
+          "maya",
+          "priya",
+          "rosa",
+          "sofia",
+          "theo"
+        ]
+      },
+      {
+        "date": "2027-02-13",
+        "event": "Dev's Birthday Game Night",
+        "came": 12,
+        "attended": [
+          "ben",
+          "dev",
+          "hannah",
+          "ines",
+          "jonah",
+          "kenji",
+          "marcus",
+          "maya",
+          "priya",
+          "rosa",
+          "sofia",
+          "theo"
+        ]
+      },
+      {
+        "date": "2027-02-20",
+        "event": "Chili Cook-Off 🌶️",
+        "came": 10,
+        "attended": [
+          "ben",
+          "dev",
+          "hannah",
+          "ines",
+          "kenji",
+          "maya",
+          "priya",
+          "rosa",
+          "sofia",
+          "theo"
+        ]
+      },
+      {
+        "date": "2027-03-14",
+        "event": "Maya's Birthday Dinner 🎂",
+        "came": 11,
+        "attended": [
+          "ben",
+          "dev",
+          "hannah",
+          "ines",
+          "jonah",
+          "kenji",
+          "marcus",
+          "maya",
+          "priya",
+          "rosa",
+          "sofia"
+        ]
+      },
+      {
+        "date": "2027-03-20",
+        "event": "St. Patrick's Pub Quiz 🍀",
+        "came": 12,
+        "attended": [
+          "ben",
+          "dev",
+          "hannah",
+          "ines",
+          "jonah",
+          "kenji",
+          "marcus",
+          "maya",
+          "priya",
+          "rosa",
+          "sofia",
+          "theo"
+        ]
+      },
+      {
+        "date": "2027-04-17",
+        "event": "Rosa's Birthday Afternoon Tea",
+        "came": 11,
+        "attended": [
+          "ben",
+          "dev",
+          "hannah",
+          "ines",
+          "jonah",
+          "kenji",
+          "maya",
+          "priya",
+          "rosa",
+          "sofia",
+          "theo"
+        ]
+      },
+      {
+        "date": "2027-04-24",
+        "event": "Spring Garden Planting Party 🌱",
+        "came": 11,
+        "attended": [
+          "ben",
+          "dev",
+          "hannah",
+          "ines",
+          "jonah",
+          "kenji",
+          "maya",
+          "priya",
+          "rosa",
+          "sofia",
+          "theo"
+        ]
+      },
+      {
+        "date": "2027-05-01",
+        "event": "Kentucky Derby Party 🏇",
+        "came": 11,
+        "attended": [
+          "ben",
+          "dev",
+          "hannah",
+          "ines",
+          "jonah",
+          "kenji",
+          "maya",
+          "priya",
+          "rosa",
+          "sofia",
+          "theo"
+        ]
+      },
+      {
+        "date": "2027-05-02",
+        "event": "Jonah's Birthday BBQ 🍔🔥",
+        "came": 9,
+        "attended": [
+          "hannah",
+          "ines",
+          "jonah",
+          "kenji",
+          "maya",
+          "priya",
+          "rosa",
+          "sofia",
+          "theo"
+        ]
+      },
+      {
+        "date": "2027-06-19",
+        "event": "Summer Solstice Bonfire",
+        "came": 10,
+        "attended": [
+          "ben",
+          "hannah",
+          "ines",
+          "jonah",
+          "kenji",
+          "maya",
+          "priya",
+          "rosa",
+          "sofia",
+          "theo"
+        ]
+      }
+    ],
+    "mean_attendance": 10.2,
+    "page_views": 1982,
+    "forms": 835,
+    "error_pages": 6,
+    "errors": [
+      {
+        "page": "[404] /sign-in",
+        "who": "kenji",
+        "times": 2
+      },
+      {
+        "page": "[404] /events/12/invite",
+        "who": "kenji",
+        "times": 2
+      },
+      {
+        "page": "[403] /events/new",
+        "who": "theo",
+        "times": 1
+      },
+      {
+        "page": "[403] /events/new",
+        "who": "ines",
+        "times": 1
+      }
+    ],
+    "views_by_page": [
+      [
+        "/events/N",
+        1213
+      ],
+      [
+        "/events/N/bring",
+        321
+      ],
+      [
+        "/events/N/rsvp",
+        138
+      ],
+      [
+        "/events",
+        105
+      ],
+      [
+        "(Your phone asks to use your passkey for this site; Face ID, and you're signed in.)",
+        39
+      ],
+      [
+        "/events/N/invite",
+        29
+      ],
+      [
+        "/me",
+        28
+      ],
+      [
+        "/sign-in/…",
+        18
+      ],
+      [
+        "/",
+        17
+      ],
+      [
+        "(Nothing was sent, so it isn't posted: form 1 has no field 'content'. There's no comment box on this page: comments go on the party's page. Submit form \"/events/N/comments\" and your browser takes you there. Here's form 1 as it is:)",
+        17
+      ],
+      [
+        "/events/new",
+        16
+      ],
+      [
+        "(Nothing was sent, so it isn't posted: form 1 has no field 'content', 'private'. There's no comment box on this page: comments go on the party's page. Submit form \"/events/N/comments\" and your browser takes you there. Here's form 1 as it is:)",
+        9
+      ]
+    ]
+  },
+  "run": "trial-6m-rc6",
+  "from": "2027-01-01",
+  "to": "2027-06-29",
+  "presenter": {
+    "name": "Dev Patel",
+    "job": "UX researcher at a software company"
+  },
+  "people": [
+    {
+      "key": "maya",
+      "first": "Maya",
+      "name": "Maya Lindqvist"
+    },
+    {
+      "key": "theo",
+      "first": "Theo",
+      "name": "Theo Brandt"
+    },
+    {
+      "key": "priya",
+      "first": "Priya",
+      "name": "Priya Raman"
+    },
+    {
+      "key": "jonah",
+      "first": "Jonah",
+      "name": "Jonah Whitfield"
+    },
+    {
+      "key": "ines",
+      "first": "Ines",
+      "name": "Ines Carvalho"
+    },
+    {
+      "key": "marcus",
+      "first": "Marcus",
+      "name": "Marcus Bell"
+    },
+    {
+      "key": "sofia",
+      "first": "Sofia",
+      "name": "Sofia Marchetti"
+    },
+    {
+      "key": "kenji",
+      "first": "Kenji",
+      "name": "Kenji Mori"
+    },
+    {
+      "key": "rosa",
+      "first": "Rosa",
+      "name": "Rosa Delgado"
+    },
+    {
+      "key": "ben",
+      "first": "Ben",
+      "name": "Ben Okoro"
+    },
+    {
+      "key": "hannah",
+      "first": "Hannah",
+      "name": "Hannah Kim"
+    },
+    {
+      "key": "dev",
+      "first": "Dev",
+      "name": "Dev Patel"
+    }
+  ],
+  "tasks": {
+    "notice": "Found out about invitations in time",
+    "rsvp": "RSVPing was quick and easy",
+    "who": "Knew who else was coming",
+    "comments": "Comments worked for asking the host",
+    "trust": "Trust only invited people see events",
+    "access": "Never had trouble getting in",
+    "host": "Hosting was easy",
+    "changes": "Heard about changes in time"
+  },
+  "quotes": [
+    {
+      "who": "maya",
+      "quote": "It turned twelve friends and a chaotic group chat back into what it should be: parties on the calendar, dishes on the bring list, and a help desk ticket queue I never wanted in the first place."
+    },
+    {
+      "who": "theo",
+      "quote": "The bring list ended the ancient scourge of five people bringing chips and nobody bringing ice — our group chat is free to be pure nonsense again, and that's the correct division of labor!!"
+    },
+    {
+      "who": "priya",
+      "quote": "RSVP, claim the guacamole, done — planning parties finally felt as relaxed as going to them."
+    },
+    {
+      "who": "jonah",
+      "quote": "i hit yes, put fire dogs on the list, n showed up — thats all i want out of a app."
+    },
+    {
+      "who": "ines",
+      "quote": "For the first time in my life I sized a batch off an app's headcount instead of a group chat — now make the invites actually arrive."
+    },
+    {
+      "who": "marcus",
+      "quote": "tap the link, hit yes, bring a tray. that's all a party app needs to do."
+    },
+    {
+      "who": "sofia",
+      "quote": "Every party got a front porch: who's coming, who's bringing what, and a quiet corner to tell the host you're vegan — no announcements, no scroll."
+    },
+    {
+      "who": "kenji",
+      "quote": "The passkey signs me in on the first tap every time, which is more than I can say for most of the internet — now give it a resend button and an honest clock."
+    },
+    {
+      "who": "rosa",
+      "quote": "If I can host a party of nineteen through this app — me, who signs in to nothing — then the young ones have no excuse at all."
+    },
+    {
+      "who": "ben",
+      "quote": "I'm the guy who abandons an app the second it's slower than texting — party-time never gave me a reason to leave."
+    },
+    {
+      "who": "hannah",
+      "quote": "I'm moving two hours away in August, and party-time is how I'm staying first on the going list 🥹💛"
+    },
+    {
+      "who": "dev",
+      "quote": "The group chat went quiet and the party pages got loud — that's the study working; now just put the headcount where people can actually see it."
+    }
+  ]
+}
